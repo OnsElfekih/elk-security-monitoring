@@ -1,0 +1,64 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION}
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    ports:
+      - "127.0.0.1:${ES_PORT}:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION}
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      XPACK_SECURITY_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${KIBANA_PORT}:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION}
+    environment:
+      LS_JAVA_OPTS: "-Xms512m -Xmx512m"
+      XPACK_MONITORING_ENABLED: "false"
+    volumes:
+      - ./config/logstash:/usr/share/logstash/pipeline:ro
+      - ./data/inbox:/data/inbox:ro
+      - lsdata:/usr/share/logstash/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+  mongo:
+    image: mongo:7.0
+    volumes:
+      - mongodata:/data/db
+  redis:
+    image: redis:7.4
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+  app:
+    build: ./app
+    ports:
+      - "127.0.0.1:${APP_PORT}:5000"
+    volumes:
+      - ./data/inbox:/data/inbox
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      MONGO_URI: mongodb://mongo:27017/elksecurity
+      REDIS_URL: redis://redis:6379/0
+volumes:
+  esdata:
+  lsdata:
+  mongodata:
+  redisdata:

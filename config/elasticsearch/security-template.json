@@ -1,0 +1,55 @@
+{
+  "index_patterns": [
+    "security-events*"
+  ],
+  "priority": 100,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "timestamp": {
+          "type": "date"
+        },
+        "source_ip": {
+          "type": "ip"
+        },
+        "message": {
+          "type": "text"
+        },
+        "event_id": {
+          "type": "keyword"
+        },
+        "import_id": {
+          "type": "keyword"
+        },
+        "event_type": {
+          "type": "keyword"
+        },
+        "user_id": {
+          "type": "keyword"
+        },
+        "service": {
+          "type": "keyword"
+        },
+        "action": {
+          "type": "keyword"
+        },
+        "outcome": {
+          "type": "keyword"
+        },
+        "resource": {
+          "type": "keyword"
+        },
+        "level": {
+          "type": "keyword"
+        }
+      }
+    }
+  }
+}
