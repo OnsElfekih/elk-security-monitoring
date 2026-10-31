@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Administrateur" as Admin
+actor "Analyste de sécurité" as Analyste
+
+rectangle "ELK Security Monitoring" {
+
+  usecase "Importer des fichiers\nCSV / JSON / TXT" as UC01
+  usecase "Valider les données" as UC02
+  usecase "Consulter les événements" as UC03
+  usecase "Rechercher et filtrer\nles logs" as UC04
+  usecase "Exporter les résultats\nCSV" as UC05
+  usecase "Consulter le tableau\nde bord" as UC06
+  usecase "Détecter les attaques\npar règles" as UC07
+  usecase "Détecter les anomalies\nIsolation Forest" as UC08
+  usecase "Consulter et gérer\nles alertes" as UC09
+  usecase "Consulter l'historique\ndes imports" as UC10
+
+  UC01 ..> UC02 : <<include>>
+}
+
+Admin --> UC01
+Admin --> UC10
+Admin --> UC06
+
+Analyste --> UC03
+Analyste --> UC04
+Analyste --> UC05
+Analyste --> UC06
+Analyste --> UC09
+
+note bottom of UC07
+  Traitement automatique
+  exécuté par le Worker
+end note
+
+note bottom of UC08
+  Traitement automatique
+  exécuté par le Worker
+end note
+
+@enduml
