@@ -1,0 +1,54 @@
+@startuml
+' Architecture cible, les interactions ne sont pas toutes implémentées
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam defaultFontSize 13
+skinparam ArrowColor #3B5875
+skinparam componentBackgroundColor #EDF5FC
+skinparam databaseBackgroundColor #FFF4DB
+skinparam packageBorderColor #7292AB
+
+title Architecture cible - ELK Security Monitoring
+
+actor "Administrateur" as Admin
+actor "Analyste de sécurité" as Analyst
+
+package "1. Application" {
+  component "Flask\nInterface et API" as Flask
+}
+package "2. Ingestion et indexation" {
+  component "Logstash\nIngestion" as LS
+  database "Elasticsearch\nLogs" as ES
+}
+package "3. Détection" {
+  component "Worker Python\nRègles + Isolation Forest" as Worker
+}
+package "4. Persistance et cache" {
+  database "MongoDB\nImports + alertes" as Mongo
+  database "Redis\nCache" as Redis
+}
+package "5. Exploration" {
+  component "Kibana\nVisualisation" as Kibana
+}
+
+Admin --> Flask : Importer
+Analyst --> Flask : Consulter
+Flask --> LS : Logs validés
+LS --> ES : Indexer
+Worker --> ES : Lire les événements
+Worker --> Mongo : Enregistrer les alertes
+Flask --> ES : Rechercher
+Flask --> Mongo : Lire historique et alertes
+Flask --> Redis : Cache
+Kibana --> ES : Interroger
+Analyst --> Kibana : Explorer
+
+legend bottom
+  Architecture cible : les liens représentent des flux prévus.
+  Déjà vérifié : Python -> Logstash -> Elasticsearch -> Kibana (1 log).
+  Worker et détection : à développer.
+endlegend
+@enduml

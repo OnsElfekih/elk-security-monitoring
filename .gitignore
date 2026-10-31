@@ -1,8 +1,90 @@
+# =====================================
+# VARIABLES D'ENVIRONNEMENT
+# =====================================
 .env
+.env.*
+!.env.example
+
+# =====================================
+# PYTHON
+# =====================================
 .venv/
+venv/
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# =====================================
+# DONNEES GENEREES
+# =====================================
 data/inbox/*
 !data/inbox/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+data/temp/*
+!data/temp/.gitkeep
+
+# =====================================
+# MODELES MACHINE LEARNING
+# =====================================
 models/*
 !models/.gitkeep
+
+*.pkl
+*.joblib
+
+# =====================================
+# LOGS
+# =====================================
+*.log
+logs/*
+!logs/.gitkeep
+
+# =====================================
+# FICHIERS TEMPORAIRES
+# =====================================
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+
+# =====================================
+# IDE
+# =====================================
+.vscode/
+.idea/
+
+# =====================================
+# JUPYTER
+# =====================================
+.ipynb_checkpoints/
+
+# =====================================
+# LATEX
+# =====================================
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# =====================================
+# DOCKER
+# =====================================
+docker-compose.override.yml
+
+# =====================================
+# DOCUMENTATION
+# =====================================
+# Conserver les livrables dans GitHub
+# docs/analyse/
+# docs/uml/
+# docs/architecture/
+# docs/figma/
