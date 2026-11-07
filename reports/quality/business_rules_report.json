@@ -1,0 +1,31 @@
+{
+  "network_csv": {
+    "total": 500804,
+    "missing_by_field": {
+      "flow_packets_per_second": 2411,
+      "flow_bytes_per_second": 902
+    },
+    "missing_overlap": {
+      "complete": 498393,
+      "packets_only": 1509,
+      "bytes_only": 0,
+      "both_missing": 902
+    },
+    "labels_with_missing_values": {
+      "Benign": 2411
+    },
+    "duration_of_affected_records": {
+      "zero": 2411
+    },
+    "recommended_treatment": "Preserve records and map empty rate fields to null during Elasticsearch ingestion."
+  },
+  "authentication_json_txt": {
+    "json_records": 1000,
+    "txt_records": 1000,
+    "json_unique_ids": 1000,
+    "txt_unique_ids": 1000,
+    "shared_event_ids": 0,
+    "errors": {},
+    "checks_passed": true
+  }
+}
