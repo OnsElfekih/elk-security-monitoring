@@ -88,3 +88,12 @@ docker-compose.override.yml
 # docs/uml/
 # docs/architecture/
 # docs/figma/
+
+# =====================================
+# DATASETS
+# =====================================
+# Exclure les données originales volumineuses
+data/raw/
+
+# Exclure les données traitées
+data/processed/*
