@@ -60,7 +60,7 @@ brute force et password spraying.
 1. Conserver les données originales.
 2. Identifier la provenance de chaque événement.
 3. Ne pas inventer les champs absents.
-4. Ne pas supprimer automatiquement les doublons.
+4. Supprimer les doublons exacts après vérification des 79 colonnes.
 5. Séparer les champs réseau et authentification.
 6. Distinguer l'heure de l'événement et l'heure d'ingestion.
 7. Préparer des données compatibles avec Elasticsearch.
@@ -92,7 +92,7 @@ Le script de préparation utilisera des noms normalisés.
 - Les valeurs numériques doivent être convertibles vers leur type.
 - Les valeurs NaN et Infinity doivent être contrôlées.
 - Les labels attendus sont Benign et SSH-Bruteforce.
-- Les doublons exacts seront marqués sans suppression.
+- Les doublons exacts sont supprimés après vérification.
 - Les 79 colonnes originales seront conservées dans le fichier brut.
 - Les colonnes normalisées constituent une sélection pour l'ingestion.
 
@@ -146,16 +146,48 @@ lors de la mise en place des pipelines Logstash.
 
 ## Décision concernant les doublons
 
-Les 125115 doublons exacts identifiés dans
-SSH-Bruteforce.csv seront conservés.
+Après analyse du fichier SSH-Bruteforce.csv, nous avons
+identifié 125 115 occurrences répétées à l'identique
+sur les 79 colonnes originales, soit 19,99 % des lignes.
 
-Dans la copie préparée :
-- La première occurrence aura is_duplicate = false.
-- Les occurrences suivantes auront is_duplicate = true.
-- Chaque occurrence conservera son propre event_id.
+Après validation de la suppression des doublons :
 
-La suppression des doublons n'est pas retenue
-pour la première ingestion ELK.
+- Observations initiales : 625 919
+- Doublons exacts supprimés : 125 115
+- Observations conservées : 500 804
+- Colonnes originales comparées : 79
 
-Une comparaison avec et sans déduplication
-sera envisagée pendant l'évaluation ML.
+Le fichier original reste conservé sans modification.
+
+Le fichier dédupliqué est :
+data/processed/network/ssh_bruteforce_unique_79.csv
+
+Le fichier final normalisé est :
+data/processed/network/ssh_bruteforce_final.csv
+
+Le fichier final contient 17 colonnes :
+12 champs issus du dataset et 5 champs de traçabilité.
+
+Chaque observation conservée possède un event_id unique.
+Le champ is_duplicate vaut false après déduplication.
+
+### Résultats du nettoyage final
+
+- Benign : 406 756 observations
+- SSH-Bruteforce : 94 048 observations
+- Conversions numériques : 48 499
+- Débits de paquets invalides : 2 411
+- Débits d'octets invalides : 902
+
+Les débits invalides sont remplacés par des valeurs
+manquantes, sans supprimer les observations concernées.
+
+### Limite de la déduplication
+
+Les doublons sont définis par l'égalité des 79 attributs.
+L'absence d'horodatage et d'adresse IP source ne permet
+pas de confirmer qu'ils représentent le même événement
+réseau réel.
+
+La suppression constitue donc un choix de préparation
+des données pour cette version du projet.
