@@ -1,0 +1,68 @@
+{
+  "csv": {
+    "source": "csv_network",
+    "total_records": 500804,
+    "expected_records": 500804,
+    "count_valid": true,
+    "duplicate_event_ids": 0,
+    "missing_values": {},
+    "invalid_values": {},
+    "scenario_distribution": {
+      "Benign": 406756,
+      "SSH-Bruteforce": 94048
+    },
+    "checks_passed": true,
+    "columns": [
+      "event_id",
+      "event_type",
+      "event_category",
+      "source_dataset",
+      "is_duplicate",
+      "destination_port",
+      "network_protocol",
+      "flow_duration",
+      "total_forward_packets",
+      "total_backward_packets",
+      "total_forward_bytes",
+      "total_backward_bytes",
+      "flow_bytes_per_second",
+      "flow_packets_per_second",
+      "syn_flag_count",
+      "rst_flag_count",
+      "attack_label"
+    ],
+    "column_count": 17
+  },
+  "json": {
+    "source": "json_auth",
+    "total_records": 1000,
+    "expected_records": 1000,
+    "count_valid": true,
+    "duplicate_event_ids": 0,
+    "missing_values": {},
+    "invalid_values": {},
+    "scenario_distribution": {
+      "normal": 700,
+      "isolated_failure": 100,
+      "brute_force": 100,
+      "password_spraying": 100
+    },
+    "checks_passed": true
+  },
+  "txt": {
+    "source": "txt_auth",
+    "total_records": 1000,
+    "expected_records": 1000,
+    "count_valid": true,
+    "duplicate_event_ids": 0,
+    "missing_values": {},
+    "invalid_values": {},
+    "scenario_distribution": {
+      "normal": 700,
+      "isolated_failure": 100,
+      "brute_force": 100,
+      "password_spraying": 100
+    },
+    "checks_passed": true
+  }
+}
