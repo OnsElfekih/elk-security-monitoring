@@ -1,0 +1,54 @@
+{
+    "json": {
+        "source": "simulated_auth_json",
+        "total_events": 1000,
+        "scenarios": {
+            "normal": 700,
+            "isolated_failure": 100,
+            "brute_force": 100,
+            "password_spraying": 100
+        },
+        "brute_force": {
+            "TP": 100,
+            "FP": 0,
+            "FN": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+        },
+        "password_spraying": {
+            "TP": 100,
+            "FP": 0,
+            "FN": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+        }
+    },
+    "txt": {
+        "source": "simulated_auth_txt",
+        "total_events": 1000,
+        "scenarios": {
+            "normal": 700,
+            "isolated_failure": 100,
+            "brute_force": 100,
+            "password_spraying": 100
+        },
+        "brute_force": {
+            "TP": 100,
+            "FP": 0,
+            "FN": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+        },
+        "password_spraying": {
+            "TP": 100,
+            "FP": 0,
+            "FN": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0
+        }
+    }
+}
