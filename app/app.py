@@ -1,13 +1,17 @@
 
+import math
 import os
 
+from elasticsearch import Elasticsearch, NotFoundError
 from flask import Flask, jsonify, request
-from elasticsearch import Elasticsearch
 
-# Initialisation de Flask
+
+# ============================================================
+# 1. INITIALISATION FLASK ET ELASTICSEARCH
+# ============================================================
+
 app = Flask(__name__)
 
-# Connexion Elasticsearch
 ES_URL = os.getenv(
     "ELASTICSEARCH_URL",
     "http://elasticsearch:9200"
@@ -15,14 +19,17 @@ ES_URL = os.getenv(
 
 es = Elasticsearch(ES_URL)
 
-# Index Elasticsearch disponibles
+
+# ============================================================
+# 2. CONFIGURATION DES INDEX
+# ============================================================
+
 INDICES = {
     "network": "security-network",
     "json": "security-auth-json",
     "txt": "security-auth-txt"
 }
 
-# Champs utilisés pour la recherche textuelle
 SEARCH_FIELDS = [
     "username",
     "source_ip",
@@ -32,17 +39,27 @@ SEARCH_FIELDS = [
     "attack_label"
 ]
 
+ALLOWED_SIZES = [10, 20, 50]
+MAX_RESULT_WINDOW = 10000
 
-# Page d'accueil
+
+# ============================================================
+# 3. PAGE D'ACCUEIL
+# ============================================================
+
 @app.get("/")
 def index():
     return jsonify({
         "project": "ELK Security",
-        "stage": "S1"
-    })
+        "stage": "S1",
+        "api": "Security Events API"
+    }), 200
 
 
-# Vérification de Flask
+# ============================================================
+# 4. HEALTH CHECK FLASK
+# ============================================================
+
 @app.get("/health")
 def health():
     return jsonify({
@@ -51,7 +68,10 @@ def health():
     }), 200
 
 
-# Vérification de la connexion Elasticsearch
+# ============================================================
+# 5. HEALTH CHECK ELASTICSEARCH
+# ============================================================
+
 @app.get("/api/elasticsearch/health")
 def elasticsearch_health():
     try:
@@ -70,11 +90,17 @@ def elasticsearch_health():
         }), 503
 
 
-# Recherche des événements
+# ============================================================
+# 6. RECHERCHE, FILTRES, PAGINATION ET TRI
+# ============================================================
+
 @app.get("/api/events")
 def get_events():
     try:
-        # Récupération des paramètres
+        # ----------------------------------------------------
+        # Parametres de recherche
+        # ----------------------------------------------------
+
         source = request.args.get(
             "source", ""
         ).strip().lower()
@@ -95,7 +121,72 @@ def get_events():
             "q", ""
         ).strip()
 
+        # ----------------------------------------------------
+        # Parametres de pagination
+        # ----------------------------------------------------
+
+        try:
+            page = int(request.args.get("page", "1"))
+            size = int(request.args.get("size", "10"))
+
+        except ValueError:
+            return jsonify({
+                "status": "error",
+                "message": "page et size doivent etre des entiers"
+            }), 400
+
+        if page < 1:
+            return jsonify({
+                "status": "error",
+                "message": "page doit etre superieur ou egal a 1"
+            }), 400
+
+        if size not in ALLOWED_SIZES:
+            return jsonify({
+                "status": "error",
+                "message": "size doit etre 10, 20 ou 50"
+            }), 400
+
+        offset = (page - 1) * size
+
+        if offset + size > MAX_RESULT_WINDOW:
+            return jsonify({
+                "status": "error",
+                "message": (
+                    "Pagination limitee aux 10000 premiers "
+                    "resultats. Utiliser search_after pour "
+                    "une pagination plus profonde."
+                )
+            }), 400
+
+        # ----------------------------------------------------
+        # Parametres de tri
+        # ----------------------------------------------------
+
+        sort_by = request.args.get(
+            "sort_by", "id"
+        ).strip().lower()
+
+        order = request.args.get(
+            "order", "asc"
+        ).strip().lower()
+
+        if sort_by not in ["id", "timestamp"]:
+            return jsonify({
+                "status": "error",
+                "message": "sort_by doit etre id ou timestamp"
+            }), 400
+
+        if order not in ["asc", "desc"]:
+            return jsonify({
+                "status": "error",
+                "message": "order doit etre asc ou desc"
+            }), 400
+
+        # ----------------------------------------------------
         # Validation de la source
+        # ----------------------------------------------------
+
         if source and source not in INDICES:
             return jsonify({
                 "status": "error",
@@ -103,16 +194,17 @@ def get_events():
                 "allowed_sources": list(INDICES.keys())
             }), 400
 
-        # Sélection des index
         if source:
             selected_indices = [INDICES[source]]
         else:
             selected_indices = list(INDICES.values())
 
-        # Construction des filtres exacts
+        # ----------------------------------------------------
+        # Construction des filtres
+        # ----------------------------------------------------
+
         filters = []
 
-        # Filtre par catégorie d'attaque
         if attack_label:
             filters.append({
                 "term": {
@@ -120,7 +212,6 @@ def get_events():
                 }
             })
 
-        # Filtre par statut d'authentification
         if status:
             filters.append({
                 "term": {
@@ -128,7 +219,6 @@ def get_events():
                 }
             })
 
-        # Filtre par adresse IP
         if source_ip:
             filters.append({
                 "term": {
@@ -136,7 +226,10 @@ def get_events():
                 }
             })
 
-        # Construction de la requête Elasticsearch
+        # ----------------------------------------------------
+        # Construction de la requete Elasticsearch
+        # ----------------------------------------------------
+
         if keyword:
             query = {
                 "bool": {
@@ -165,15 +258,60 @@ def get_events():
                 "match_all": {}
             }
 
-        # Exécution de la recherche
+        # ----------------------------------------------------
+        # Construction du tri
+        # ----------------------------------------------------
+
+        if sort_by == "timestamp":
+            sort = [
+                {
+                    "@timestamp": {
+                        "order": order
+                    }
+                },
+                {
+                    "_index": {
+                        "order": "asc"
+                    }
+                },
+                {
+                    "event_id.keyword": {
+                        "order": order
+                    }
+                }
+            ]
+
+        else:
+            sort = [
+                {
+                    "_index": {
+                        "order": "asc"
+                    }
+                },
+                {
+                    "event_id.keyword": {
+                        "order": order
+                    }
+                }
+            ]
+
+        # ----------------------------------------------------
+        # Execution de la recherche
+        # ----------------------------------------------------
+
         response = es.search(
             index=selected_indices,
             query=query,
-            size=10,
+            from_=offset,
+            size=size,
+            sort=sort,
             track_total_hits=True
         )
 
-        # Préparation des résultats
+        # ----------------------------------------------------
+        # Preparation des evenements
+        # ----------------------------------------------------
+
         events = []
 
         for hit in response["hits"]["hits"]:
@@ -183,7 +321,26 @@ def get_events():
                 "data": hit["_source"]
             })
 
-        # Réponse JSON
+        # ----------------------------------------------------
+        # Calcul de la pagination
+        # ----------------------------------------------------
+
+        total = response["hits"]["total"]["value"]
+
+        total_pages = math.ceil(total / size)
+
+        pagination = {
+            "page": page,
+            "size": size,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_previous": page > 1
+        }
+
+        # ----------------------------------------------------
+        # Reponse JSON
+        # ----------------------------------------------------
+
         return jsonify({
             "status": "success",
             "source": source or "all",
@@ -193,10 +350,64 @@ def get_events():
                 "status": status,
                 "source_ip": source_ip
             },
-            "total": response["hits"]["total"]["value"],
+            "sorting": {
+                "sort_by": sort_by,
+                "order": order
+            },
+            "total": total,
             "count": len(events),
+            "pagination": pagination,
             "events": events
         }), 200
+
+    except Exception as error:
+        return jsonify({
+            "status": "error",
+            "message": str(error)
+        }), 503
+
+
+# ============================================================
+# 7. CONSULTATION DES DETAILS D'UN EVENEMENT
+# ============================================================
+
+@app.get("/api/events/<source>/<event_id>")
+def get_event_detail(source, event_id):
+    source = source.strip().lower()
+
+    # Validation de la source
+    if source not in INDICES:
+        return jsonify({
+            "status": "error",
+            "message": "Source invalide",
+            "allowed_sources": list(INDICES.keys())
+        }), 400
+
+    index_name = INDICES[source]
+
+    try:
+        # Recherche par identifiant Elasticsearch
+        response = es.get(
+            index=index_name,
+            id=event_id
+        )
+
+        return jsonify({
+            "status": "success",
+            "source": source,
+            "event": {
+                "id": response["_id"],
+                "index": response["_index"],
+                "data": response["_source"]
+            }
+        }), 200
+
+    except NotFoundError:
+        return jsonify({
+            "status": "error",
+            "message": "Evenement introuvable",
+            "event_id": event_id
+        }), 404
 
     except Exception as error:
         return jsonify({
