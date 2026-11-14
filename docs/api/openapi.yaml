@@ -59,6 +59,39 @@ paths:
                     type: string
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/upload:
+    post:
+      tags:
+        - Upload
+      summary: Upload d'un fichier de logs
+      description: |
+        Envoie un fichier de logs au backend Flask.
+        Formats acceptés : CSV (.csv), JSON Lines (.jsonl) et TXT (.txt).
+        Le fichier est enregistré dans un dossier partagé avec Logstash.
+        Logstash traite les événements et les indexe dans Elasticsearch.
+        Le format JSON classique (.json) n'est pas accepté.
+      operationId: uploadLogFile
+
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+
+      responses:
+        "201":
+          description: Fichier reçu
+        "400":
+          description: Fichier absent ou format invalide
+        "413":
+          description: Fichier trop volumineux
 
   /api/events:
     get:
