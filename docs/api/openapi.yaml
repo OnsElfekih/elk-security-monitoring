@@ -64,12 +64,13 @@ paths:
       tags:
         - Upload
       summary: Upload d'un fichier de logs
-      description: |
-        Envoie un fichier de logs au backend Flask.
-        Formats acceptés : CSV (.csv), JSON Lines (.jsonl) et TXT (.txt).
-        Le fichier est enregistré dans un dossier partagé avec Logstash.
-        Logstash traite les événements et les indexe dans Elasticsearch.
-        Le format JSON classique (.json) n'est pas accepté.
+description: |
+  Envoie un fichier de logs au backend Flask.
+  Formats acceptés : CSV (.csv), JSON (.json),
+  JSON Lines (.jsonl) et TXT (.txt).
+  Les fichiers JSON sont automatiquement convertis
+  en JSONL avant leur traitement par Logstash.
+  Logstash indexe ensuite les événements dans Elasticsearch.
       operationId: uploadLogFile
 
       requestBody:
