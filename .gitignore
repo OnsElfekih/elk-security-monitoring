@@ -102,3 +102,13 @@ data/processed/*
 # DATASETS SIMULES
 # =====================================
 data/simulated/
+
+# =====================================
+# RAPPORT SEMAINE 3
+# =====================================
+/docs/rapports/ELFEKIH_Ons_BigData_3.pdf
+
+# =====================================
+# SAUVEGARDES LOGSTASH
+# =====================================
+/config/logstash_backup/

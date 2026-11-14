@@ -4,11 +4,76 @@ import yaml
 
 from elasticsearch import Elasticsearch, NotFoundError
 from flask import Flask, jsonify, request, render_template_string
+from pathlib import Path
+from uuid import uuid4
+from werkzeug.utils import secure_filename
 # ============================================================
 # 1. INITIALISATION FLASK ET ELASTICSEARCH
 # ============================================================
 
 app = Flask(__name__)
+
+UPLOAD_DIR = Path("/data/inbox")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+ALLOWED_EXTENSIONS = {"csv", "jsonl", "txt"}
+
+@app.route("/api/upload", methods=["POST"])
+def upload_file():
+    if "file" not in request.files:
+        return jsonify({
+            "error": "Aucun fichier fourni"
+        }), 400
+
+    file = request.files["file"]
+
+    if not file.filename:
+        return jsonify({
+            "error": "Nom de fichier vide"
+        }), 400
+
+    filename = secure_filename(file.filename)
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+
+    if extension not in ALLOWED_EXTENSIONS:
+        return jsonify({
+            "error": "Format non autorisé"
+        }), 400
+
+    # Refuser les fichiers vides
+    file.stream.seek(0, 2)
+    file_size = file.stream.tell()
+    file.stream.seek(0)
+
+    if file_size == 0:
+        return jsonify({
+            "error": "Fichier vide"
+        }), 400
+
+    # Sélection du dossier selon le format
+    subdirectories = {
+        "csv": "network",
+        "jsonl": "json",
+        "txt": "txt"
+    }
+
+    subdirectory = subdirectories[extension]
+
+    target_dir = UPLOAD_DIR / subdirectory
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    # Nom compatible avec les chemins Logstash
+    stored_name = f"upload_{uuid4().hex}.{extension}"
+
+    destination = target_dir / stored_name
+    file.save(destination)
+
+    return jsonify({
+        "message": "Fichier reçu",
+        "filename": filename,
+        "stored_name": stored_name,
+        "status": "uploaded"
+    }), 201
 
 # Chargement de la documentation OpenAPI 3
 with open("/app/docs/api/openapi.yaml", "r", encoding="utf-8") as file:
