@@ -1,7 +1,7 @@
 import math
 import os
 import yaml
-
+import json
 from elasticsearch import Elasticsearch, NotFoundError
 from flask import Flask, jsonify, request, render_template_string
 from pathlib import Path
@@ -16,63 +16,80 @@ app = Flask(__name__)
 UPLOAD_DIR = Path("/data/inbox")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-ALLOWED_EXTENSIONS = {"csv", "jsonl", "txt"}
+ALLOWED_EXTENSIONS = {"csv", "json", "jsonl", "txt"}
 
 @app.route("/api/upload", methods=["POST"])
+
 def upload_file():
     if "file" not in request.files:
-        return jsonify({
-            "error": "Aucun fichier fourni"
-        }), 400
+        return jsonify({"error": "Aucun fichier fourni"}), 400
 
     file = request.files["file"]
 
     if not file.filename:
-        return jsonify({
-            "error": "Nom de fichier vide"
-        }), 400
+        return jsonify({"error": "Nom de fichier vide"}), 400
 
     filename = secure_filename(file.filename)
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
 
     if extension not in ALLOWED_EXTENSIONS:
-        return jsonify({
-            "error": "Format non autorisé"
-        }), 400
+        return jsonify({"error": "Format non autorisé"}), 400
 
-    # Refuser les fichiers vides
     file.stream.seek(0, 2)
     file_size = file.stream.tell()
     file.stream.seek(0)
 
     if file_size == 0:
-        return jsonify({
-            "error": "Fichier vide"
-        }), 400
+        return jsonify({"error": "Fichier vide"}), 400
 
-    # Sélection du dossier selon le format
     subdirectories = {
         "csv": "network",
+        "json": "json",
         "jsonl": "json",
         "txt": "txt"
     }
 
-    subdirectory = subdirectories[extension]
-
-    target_dir = UPLOAD_DIR / subdirectory
+    target_dir = UPLOAD_DIR / subdirectories[extension]
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    # Nom compatible avec les chemins Logstash
-    stored_name = f"upload_{uuid4().hex}.{extension}"
-
+    stored_extension = "jsonl" if extension == "json" else extension
+    stored_name = f"upload_{uuid4().hex}.{stored_extension}"
     destination = target_dir / stored_name
-    file.save(destination)
+
+    if extension == "json":
+        try:
+            data = json.load(file.stream)
+
+            if isinstance(data, dict):
+                events = [data]
+            elif isinstance(data, list):
+                events = data
+            else:
+                return jsonify({
+                    "error": "Le JSON doit contenir un objet ou un tableau d'objets"
+                }), 400
+
+            if not events or not all(isinstance(event, dict) for event in events):
+                return jsonify({
+                    "error": "Le JSON doit contenir au moins un objet valide"
+                }), 400
+
+            with destination.open("w", encoding="utf-8") as output:
+                for event in events:
+                    output.write(json.dumps(event, ensure_ascii=False) + "\n")
+
+        except (ValueError, UnicodeDecodeError):
+            return jsonify({"error": "Contenu JSON invalide"}), 400
+
+    else:
+        file.save(destination)
 
     return jsonify({
         "message": "Fichier reçu",
         "filename": filename,
         "stored_name": stored_name,
-        "status": "uploaded"
+        "status": "uploaded",
+        "converted_to_jsonl": extension == "json"
     }), 201
 
 # Chargement de la documentation OpenAPI 3
