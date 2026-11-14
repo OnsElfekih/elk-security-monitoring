@@ -1,16 +1,60 @@
-
 import math
 import os
+import yaml
 
 from elasticsearch import Elasticsearch, NotFoundError
-from flask import Flask, jsonify, request
-
-
+from flask import Flask, jsonify, request, render_template_string
 # ============================================================
 # 1. INITIALISATION FLASK ET ELASTICSEARCH
 # ============================================================
 
 app = Flask(__name__)
+
+# Chargement de la documentation OpenAPI 3
+with open("/app/docs/api/openapi.yaml", "r", encoding="utf-8") as file:
+    openapi_spec = yaml.safe_load(file)
+
+
+# Spécification OpenAPI
+@app.get("/openapi.json")
+def openapi_json():
+    return jsonify(openapi_spec)
+
+
+# Interface Swagger UI
+@app.get("/swagger/")
+def swagger_ui():
+    return render_template_string("""
+    <!DOCTYPE html>
+    <html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <title>ELK Security Monitoring API</title>
+        <link rel="stylesheet"
+              href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+    </head>
+    <body>
+        <div id="swagger-ui"></div>
+
+        <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+
+        <script>
+            window.onload = function() {
+                SwaggerUIBundle({
+                    url: "/openapi.json",
+                    dom_id: "#swagger-ui",
+                    deepLinking: true,
+                    presets: [
+                        SwaggerUIBundle.presets.apis
+                    ],
+                    layout: "BaseLayout"
+                });
+            };
+        </script>
+    </body>
+    </html>
+    """)
+
 
 ES_URL = os.getenv(
     "ELASTICSEARCH_URL",

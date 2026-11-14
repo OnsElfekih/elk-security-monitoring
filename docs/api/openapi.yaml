@@ -1,0 +1,276 @@
+
+openapi: 3.0.3
+
+info:
+  title: ELK Security Monitoring API
+  version: 1.0.0
+  description: |
+    API REST Flask pour consulter et rechercher
+    les événements de sécurité stockés dans Elasticsearch.
+
+servers:
+  - url: /
+    description: Serveur Flask
+
+tags:
+  - name: Health
+    description: Vérification des services
+  - name: Events
+    description: Consultation des événements de sécurité
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Vérifier le backend Flask
+      responses:
+        '200':
+          description: Backend disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  component:
+                    type: string
+                    example: flask
+
+  /api/elasticsearch/health:
+    get:
+      tags: [Health]
+      summary: Vérifier la connexion Elasticsearch
+      responses:
+        '200':
+          description: Connexion établie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: connected
+                  cluster_name:
+                    type: string
+                  elasticsearch_version:
+                    type: string
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/events:
+    get:
+      tags: [Events]
+      summary: Rechercher les événements de sécurité
+      description: |
+        Recherche dans les index Elasticsearch.
+        Prend en charge les filtres, la recherche textuelle,
+        la pagination et le tri.
+        La pagination est limitée aux 10000 premiers résultats.
+      parameters:
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [network, json, txt]
+          description: Source des événements. Omettre pour toutes les sources.
+        - name: attack_label
+          in: query
+          schema:
+            type: string
+          description: Libellé exact de l'attaque
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Statut de l'événement
+        - name: source_ip
+          in: query
+          schema:
+            type: string
+          description: Adresse IP source
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Expression recherchée dans les champs textuels
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [id, timestamp]
+            default: id
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Résultats de recherche
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/events/{source}/{event_id}:
+    get:
+      tags: [Events]
+      summary: Consulter un événement par identifiant
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [network, json, txt]
+        - name: event_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identifiant Elasticsearch de l'événement
+      responses:
+        '200':
+          description: Événement trouvé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  source:
+                    type: string
+                  event:
+                    $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: Événement introuvable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: error
+                  message:
+                    type: string
+                    example: Evenement introuvable
+                  event_id:
+                    type: string
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  schemas:
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+        index:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+
+    EventsResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        source:
+          type: string
+          example: all
+        keyword:
+          type: string
+        filters:
+          type: object
+          properties:
+            attack_label:
+              type: string
+            status:
+              type: string
+            source_ip:
+              type: string
+        sorting:
+          type: object
+          properties:
+            sort_by:
+              type: string
+              example: id
+            order:
+              type: string
+              example: asc
+        total:
+          type: integer
+        count:
+          type: integer
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+            size:
+              type: integer
+            total_pages:
+              type: integer
+            has_next:
+              type: boolean
+            has_previous:
+              type: boolean
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+
+  responses:
+    BadRequest:
+      description: Paramètre invalide
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: error
+              message:
+                type: string
+
+    ServiceUnavailable:
+      description: Service Elasticsearch indisponible
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                example: error
+              message:
+                type: string

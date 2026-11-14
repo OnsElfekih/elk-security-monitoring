@@ -53,6 +53,7 @@ services:
       - "127.0.0.1:${APP_PORT}:5000"
     volumes:
       - ./data/inbox:/data/inbox
+      - ./docs/api:/app/docs/api:ro
     environment:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       MONGO_URI: mongodb://mongo:27017/elksecurity
