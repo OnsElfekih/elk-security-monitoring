@@ -12,6 +12,10 @@ from uuid import uuid4
 from werkzeug.utils import secure_filename
 from werkzeug.exceptions import RequestEntityTooLarge
 from datetime import datetime
+import time
+from datetime import timezone
+from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 # ============================================================
 # 1. INITIALISATION FLASK ET ELASTICSEARCH
 # ============================================================
@@ -271,6 +275,54 @@ ES_URL = os.getenv(
 )
 
 es = Elasticsearch(ES_URL)
+
+# ============================================================
+# CONNEXION MONGODB - HISTORIQUE DES RECHERCHES
+# ============================================================
+
+MONGO_URI = os.getenv(
+    "MONGO_URI",
+    "mongodb://mongo:27017/elksecurity"
+)
+
+mongo_client = MongoClient(
+    MONGO_URI,
+    serverSelectionTimeoutMS=2000
+)
+
+mongo_db = mongo_client.get_default_database()
+search_history_collection = mongo_db["search_history"]
+
+
+def save_search_history(
+    source,
+    attack_label,
+    status,
+    source_ip,
+    keyword,
+    total,
+    duration_ms
+):
+    document = {
+        "searched_at": datetime.now(timezone.utc),
+        "source": source,
+        "filters": {
+            "attack_label": attack_label,
+            "status": status,
+            "source_ip": source_ip
+        },
+        "keyword": keyword,
+        "total": total,
+        "duration_ms": round(duration_ms, 2)
+    }
+
+    try:
+        search_history_collection.insert_one(document)
+    except PyMongoError as error:
+        app.logger.warning(
+            "Historique MongoDB non enregistré : %s",
+            error
+        )
 
 
 # ============================================================
@@ -542,10 +594,11 @@ def get_events():
                     }
                 }
             ]
-
         # ----------------------------------------------------
         # Execution de la recherche
         # ----------------------------------------------------
+
+        start_time = time.perf_counter()
 
         response = es.search(
             index=selected_indices,
@@ -555,6 +608,8 @@ def get_events():
             sort=sort,
             track_total_hits=True
         )
+
+        duration_ms = (time.perf_counter() - start_time) * 1000
 
         # ----------------------------------------------------
         # Preparation des evenements
@@ -573,7 +628,19 @@ def get_events():
         # Calcul de la pagination
         # ----------------------------------------------------
 
+
         total = response["hits"]["total"]["value"]
+
+        # Enregistrer la recherche dans MongoDB
+        save_search_history(
+            source=source or "all",
+            attack_label=attack_label,
+            status=status,
+            source_ip=source_ip,
+            keyword=keyword,
+            total=total,
+            duration_ms=duration_ms
+        )
 
         total_pages = math.ceil(total / size)
 
