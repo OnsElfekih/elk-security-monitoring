@@ -1,4 +1,3 @@
-
 openapi: 3.0.3
 
 info:
@@ -64,13 +63,13 @@ paths:
       tags:
         - Upload
       summary: Upload d'un fichier de logs
-description: |
-  Envoie un fichier de logs au backend Flask.
-  Formats acceptés : CSV (.csv), JSON (.json),
-  JSON Lines (.jsonl) et TXT (.txt).
-  Les fichiers JSON sont automatiquement convertis
-  en JSONL avant leur traitement par Logstash.
-  Logstash indexe ensuite les événements dans Elasticsearch.
+      description: |
+        Envoie un fichier de logs au backend Flask.
+        Formats acceptés : CSV (.csv), JSON (.json),
+        JSON Lines (.jsonl) et TXT (.txt).
+        Les fichiers JSON sont automatiquement convertis
+        en JSONL avant leur traitement par Logstash.
+        Logstash indexe ensuite les événements dans Elasticsearch.
       operationId: uploadLogFile
 
       requestBody:
@@ -165,6 +164,93 @@ description: |
           $ref: '#/components/responses/BadRequest'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+
+  /api/events/export:
+    get:
+      tags: [Events]
+      summary: Exporter les événements de sécurité en CSV
+      operationId: exportEvents
+      description: |
+        Exporte les événements Elasticsearch au format CSV UTF-8.
+        Accepte les mêmes filtres et paramètres de tri que
+        GET /api/events.
+
+        Utilise Point-in-Time (PIT) et search_after pour
+        exporter les résultats au-delà de 10000 événements.
+        Le fichier contient les en-têtes même si aucun
+        événement ne correspond aux filtres.
+
+      parameters:
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [network, json, txt]
+          description: Source des événements. Omettre pour toutes les sources.
+
+        - name: attack_label
+          in: query
+          schema:
+            type: string
+          description: Libellé exact de l'attaque, sensible à la casse.
+
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Statut de l'événement.
+
+        - name: source_ip
+          in: query
+          schema:
+            type: string
+          description: Adresse IP source.
+
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Expression recherchée dans les champs textuels.
+
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [id, timestamp]
+            default: id
+          description: Champ utilisé pour le tri.
+
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+          description: Ordre de tri.
+
+      responses:
+        '200':
+          description: Fichier CSV contenant les événements filtrés.
+          headers:
+            Content-Disposition:
+              description: Nom du fichier téléchargé.
+              schema:
+                type: string
+                example: attachment; filename="security_events.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+
 
   /api/events/{source}/{event_id}:
     get:

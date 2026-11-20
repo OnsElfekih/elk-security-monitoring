@@ -6,7 +6,7 @@ import os
 import yaml
 import json
 from elasticsearch import Elasticsearch, NotFoundError
-from flask import Flask, jsonify, request, render_template_string
+from flask import Flask, jsonify, request, render_template_string, Response, stream_with_context
 from pathlib import Path
 from uuid import uuid4
 from werkzeug.utils import secure_filename
@@ -295,6 +295,49 @@ SEARCH_FIELDS = [
 ALLOWED_SIZES = [10, 20, 50]
 MAX_RESULT_WINDOW = 10000
 
+def build_search_query(attack_label="", status="", source_ip="", keyword=""):
+    filters = []
+
+    if attack_label:
+        filters.append({
+            "term": {"attack_label.keyword": attack_label}
+        })
+
+    if status:
+        filters.append({
+            "term": {"status.keyword": status}
+        })
+
+    if source_ip:
+        filters.append({
+            "term": {"source_ip.keyword": source_ip}
+        })
+
+    if keyword:
+        return {
+            "bool": {
+                "must": [
+                    {
+                        "multi_match": {
+                            "query": keyword,
+                            "fields": SEARCH_FIELDS,
+                            "type": "phrase"
+                        }
+                    }
+                ],
+                "filter": filters
+            }
+        }
+
+    if filters:
+        return {
+            "bool": {
+                "filter": filters
+            }
+        }
+
+    return {"match_all": {}}
+
 
 # ============================================================
 # 3. PAGE D'ACCUEIL
@@ -453,63 +496,15 @@ def get_events():
             selected_indices = list(INDICES.values())
 
         # ----------------------------------------------------
-        # Construction des filtres
-        # ----------------------------------------------------
-
-        filters = []
-
-        if attack_label:
-            filters.append({
-                "term": {
-                    "attack_label.keyword": attack_label
-                }
-            })
-
-        if status:
-            filters.append({
-                "term": {
-                    "status.keyword": status
-                }
-            })
-
-        if source_ip:
-            filters.append({
-                "term": {
-                    "source_ip.keyword": source_ip
-                }
-            })
-
-        # ----------------------------------------------------
         # Construction de la requete Elasticsearch
         # ----------------------------------------------------
 
-        if keyword:
-            query = {
-                "bool": {
-                    "must": [
-                        {
-                            "multi_match": {
-                                "query": keyword,
-                                "fields": SEARCH_FIELDS,
-                                "type": "phrase"
-                            }
-                        }
-                    ],
-                    "filter": filters
-                }
-            }
-
-        elif filters:
-            query = {
-                "bool": {
-                    "filter": filters
-                }
-            }
-
-        else:
-            query = {
-                "match_all": {}
-            }
+        query = build_search_query(
+            attack_label=attack_label,
+            status=status,
+            source_ip=source_ip,
+            keyword=keyword
+        )
 
         # ----------------------------------------------------
         # Construction du tri
@@ -621,7 +616,179 @@ def get_events():
 
 
 # ============================================================
-# 7. CONSULTATION DES DETAILS D'UN EVENEMENT
+# 7. EXPORT CSV DES EVENEMENTS
+# ============================================================
+
+@app.get("/api/events/export")
+def export_events():
+    source = request.args.get("source", "").strip().lower()
+    attack_label = request.args.get("attack_label", "").strip()
+    status = request.args.get("status", "").strip().lower()
+    source_ip = request.args.get("source_ip", "").strip()
+    keyword = request.args.get("q", "").strip()
+
+    sort_by = request.args.get("sort_by", "id").strip().lower()
+    order = request.args.get("order", "asc").strip().lower()
+
+    if source and source not in INDICES:
+        return jsonify({
+            "status": "error",
+            "message": "Source invalide"
+        }), 400
+
+    if sort_by not in ("id", "timestamp"):
+        return jsonify({
+            "status": "error",
+            "message": "sort_by doit etre id ou timestamp"
+        }), 400
+
+    if order not in ("asc", "desc"):
+        return jsonify({
+            "status": "error",
+            "message": "order doit etre asc ou desc"
+        }), 400
+
+    selected_indices = (
+        [INDICES[source]] if source else list(INDICES.values())
+    )
+
+    query = build_search_query(
+        attack_label=attack_label,
+        status=status,
+        source_ip=source_ip,
+        keyword=keyword
+    )
+
+    if sort_by == "timestamp":
+        sort = [
+            {"@timestamp": {"order": order}},
+            {"_index": {"order": "asc"}},
+            {"event_id.keyword": {"order": order}}
+        ]
+    else:
+        sort = [
+            {"_index": {"order": "asc"}},
+            {"event_id.keyword": {"order": order}}
+        ]
+
+    # Ouverture du point-in-time avant de commencer la reponse.
+    try:
+        pit = es.open_point_in_time(
+            index=selected_indices,
+            keep_alive="2m"
+        )
+        pit_id = pit["id"]
+    except Exception:
+        return jsonify({
+            "status": "error",
+            "message": "Elasticsearch indisponible"
+        }), 503
+
+    columns = [
+        "id",
+        "index",
+        "@timestamp",
+        "event_id",
+        "event_type",
+        "event_category",
+        "source_dataset",
+        "attack_label",
+        "status",
+        "username",
+        "source_ip",
+        "destination_port",
+        "network_protocol",
+        "message"
+    ]
+
+    def generate_csv():
+        current_pit_id = pit_id
+        search_after = None
+        output = io.StringIO()
+        writer = csv.writer(output)
+
+        try:
+            # BOM UTF-8 pour faciliter l'ouverture dans Excel.
+            yield "\ufeff"
+
+            writer.writerow(columns)
+            yield output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+
+            while True:
+                search_args = {
+                    "query": query,
+                    "size": 1000,
+                    "sort": sort,
+                    "pit": {
+                        "id": current_pit_id,
+                        "keep_alive": "2m"
+                    }
+                }
+
+                if search_after is not None:
+                    search_args["search_after"] = search_after
+
+                response = es.search(**search_args)
+
+                current_pit_id = response.get(
+                    "pit_id", current_pit_id
+                )
+
+                hits = response["hits"]["hits"]
+
+                if not hits:
+                    break
+
+                for hit in hits:
+                    data = hit["_source"]
+
+                    row = [
+                        hit["_id"],
+                        hit["_index"]
+                    ]
+
+                    for column in columns[2:]:
+                        value = data.get(column, "")
+
+                        if isinstance(value, (dict, list)):
+                            value = json.dumps(
+                                value,
+                                ensure_ascii=False
+                            )
+
+                        row.append(value)
+
+                    writer.writerow(row)
+
+                yield output.getvalue()
+                output.seek(0)
+                output.truncate(0)
+
+                search_after = hits[-1]["sort"]
+
+        finally:
+            try:
+                es.close_point_in_time(id=current_pit_id)
+            except Exception:
+                app.logger.exception(
+                    "Erreur fermeture PIT Elasticsearch"
+                )
+
+    return Response(
+        stream_with_context(generate_csv()),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition":
+                'attachment; filename="security_events.csv"',
+            "Cache-Control": "no-store"
+        }
+    )
+
+
+# ============================================================
+# 8. CONSULTATION DES DETAILS D'UN EVENEMENT
 # ============================================================
 
 @app.get("/api/events/<source>/<event_id>")
