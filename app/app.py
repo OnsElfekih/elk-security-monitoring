@@ -1,3 +1,6 @@
+import csv
+import io
+import re
 import math
 import os
 import yaml
@@ -7,19 +10,116 @@ from flask import Flask, jsonify, request, render_template_string
 from pathlib import Path
 from uuid import uuid4
 from werkzeug.utils import secure_filename
+from werkzeug.exceptions import RequestEntityTooLarge
+from datetime import datetime
 # ============================================================
 # 1. INITIALISATION FLASK ET ELASTICSEARCH
 # ============================================================
 
 app = Flask(__name__)
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_SIZE
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_file_too_large(error):
+    return jsonify({
+        "error": "Fichier trop volumineux",
+        "max_size_mb": 10
+    }), 413
 
 UPLOAD_DIR = Path("/data/inbox")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {"csv", "json", "jsonl", "txt"}
 
-@app.route("/api/upload", methods=["POST"])
+CSV_COLUMNS = [
+    "event_id", "event_type", "event_category",
+    "source_dataset", "is_duplicate", "destination_port",
+    "network_protocol", "flow_duration",
+    "total_forward_packets", "total_backward_packets",
+    "total_forward_bytes", "total_backward_bytes",
+    "flow_bytes_per_second", "flow_packets_per_second",
+    "syn_flag_count", "rst_flag_count", "attack_label"
+]
 
+CSV_INTEGER_FIELDS = [
+    "destination_port", "network_protocol", "flow_duration",
+    "total_forward_packets", "total_backward_packets",
+    "total_forward_bytes", "total_backward_bytes",
+    "syn_flag_count", "rst_flag_count"
+]
+
+CSV_FLOAT_FIELDS = [
+    "flow_bytes_per_second", "flow_packets_per_second"
+]
+
+TXT_PATTERN = re.compile(
+    r"^(\S+) (\S+) sshd\[(\d+)\]: "
+    r"(Accepted|Failed) password for (\w+) from "
+    r"(\d{1,3}(?:\.\d{1,3}){3}) port (\d+) ssh2 "
+    r"event_id=(\S+) source_dataset=simulated_auth_txt "
+    r"scenario=(\S+)$"
+)
+
+
+def validate_csv(content):
+    try:
+        reader = csv.DictReader(io.StringIO(content))
+        if reader.fieldnames != CSV_COLUMNS:
+            return "En-tête CSV invalide"
+
+        count = 0
+        for row in reader:
+            count += 1
+
+            if None in row or any(
+                value is None or not value.strip()
+                for value in row.values()
+            ):
+                return f"Ligne CSV {count + 1} invalide"
+
+            if row["source_dataset"] != "cicids2018_ssh_bruteforce":
+                return f"Source CSV invalide à la ligne {count + 1}"
+
+            try:
+                for field in CSV_INTEGER_FIELDS:
+                    int(row[field])
+                for field in CSV_FLOAT_FIELDS:
+                    float(row[field])
+            except ValueError:
+                return f"Valeur numérique invalide à la ligne {count + 1}"
+
+        if count == 0:
+            return "CSV sans données"
+
+        return None
+
+    except (csv.Error, UnicodeError):
+        return "Contenu CSV invalide"
+
+
+def validate_txt(content):
+    lines = content.splitlines()
+
+    if not lines:
+        return "TXT sans données"
+
+    for number, line in enumerate(lines, start=1):
+        match = TXT_PATTERN.fullmatch(line)
+
+        if not match:
+            return f"Format SSH invalide à la ligne {number}"
+
+        try:
+            datetime.fromisoformat(match.group(1))
+        except ValueError:
+            return f"Date invalide à la ligne {number}"
+
+    return None
+
+
+@app.route("/api/upload", methods=["POST"])
 def upload_file():
     if "file" not in request.files:
         return jsonify({"error": "Aucun fichier fourni"}), 400
@@ -41,6 +141,12 @@ def upload_file():
 
     if file_size == 0:
         return jsonify({"error": "Fichier vide"}), 400
+
+    if file_size > MAX_UPLOAD_SIZE:
+        return jsonify({
+            "error": "Fichier trop volumineux",
+            "max_size_mb": 10
+        }), 413
 
     subdirectories = {
         "csv": "network",
@@ -82,6 +188,26 @@ def upload_file():
             return jsonify({"error": "Contenu JSON invalide"}), 400
 
     else:
+        if extension in {"csv", "txt"}:
+            try:
+                content = file.stream.read().decode("utf-8")
+            except UnicodeDecodeError:
+                return jsonify({
+                    "error": "Encodage UTF-8 invalide"
+                }), 400
+
+            if extension == "csv":
+                validation_error = validate_csv(content)
+            else:
+                validation_error = validate_txt(content)
+
+            if validation_error:
+                return jsonify({
+                    "error": validation_error
+                }), 400
+
+            file.stream.seek(0)
+
         file.save(destination)
 
     return jsonify({
@@ -91,6 +217,7 @@ def upload_file():
         "status": "uploaded",
         "converted_to_jsonl": extension == "json"
     }), 201
+
 
 # Chargement de la documentation OpenAPI 3
 with open("/app/docs/api/openapi.yaml", "r", encoding="utf-8") as file:
