@@ -93,6 +93,106 @@ paths:
         "413":
           description: Fichier trop volumineux
 
+  /api/history:
+    get:
+      tags: [History]
+      summary: Consulter l'historique des recherches
+      operationId: getSearchHistory
+      description: |
+        Consulte les recherches Elasticsearch enregistrées
+        dans la collection MongoDB search_history.
+        Les recherches sont triées de la plus récente
+        à la plus ancienne.
+        Prend en charge la pagination et le filtre par source.
+
+      parameters:
+        - name: page
+          in: query
+          description: Numéro de page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+
+        - name: size
+          in: query
+          description: Nombre de recherches par page
+          schema:
+            type: integer
+            enum: [10, 20, 50]
+            default: 10
+
+        - name: source
+          in: query
+          description: Source des recherches enregistrées
+          schema:
+            type: string
+            enum: [all, network, json, txt]
+
+      responses:
+        '200':
+          description: Historique des recherches récupéré
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  source:
+                    type: string
+                    example: json
+                  total:
+                    type: integer
+                    example: 1
+                  count:
+                    type: integer
+                    example: 1
+                  pagination:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      size:
+                        type: integer
+                      total_pages:
+                        type: integer
+                      has_next:
+                        type: boolean
+                      has_previous:
+                        type: boolean
+                  history:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        searched_at:
+                          type: string
+                          format: date-time
+                        source:
+                          type: string
+                        filters:
+                          type: object
+                          additionalProperties:
+                            type: string
+                        keyword:
+                          type: string
+                        total:
+                          type: integer
+                        duration_ms:
+                          type: number
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+
+
   /api/events:
     get:
       tags: [Events]
