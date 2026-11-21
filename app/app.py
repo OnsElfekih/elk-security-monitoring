@@ -901,3 +901,97 @@ def get_event_detail(source, event_id):
             "status": "error",
             "message": str(error)
         }), 503
+
+
+# ============================================================
+# 9. CONSULTATION DE L'HISTORIQUE DES RECHERCHES
+# ============================================================
+
+@app.get("/api/history")
+def get_search_history():
+    # Parametres de pagination
+    try:
+        page = int(request.args.get("page", "1"))
+        size = int(request.args.get("size", "10"))
+    except ValueError:
+        return jsonify({
+            "status": "error",
+            "message": "page et size doivent etre des entiers"
+        }), 400
+
+    if page < 1 or size not in [10, 20, 50]:
+        return jsonify({
+            "status": "error",
+            "message": "page >= 1 et size dans [10, 20, 50]"
+        }), 400
+
+    # Filtre facultatif
+    source = request.args.get("source", "").strip().lower()
+
+    if source and source not in INDICES and source != "all":
+        return jsonify({
+            "status": "error",
+            "message": "Source invalide",
+            "allowed_sources": ["all"] + list(INDICES.keys())
+        }), 400
+
+    mongo_filter = {}
+    if source:
+        mongo_filter["source"] = source
+
+    try:
+        total = search_history_collection.count_documents(
+            mongo_filter
+        )
+
+        cursor = (
+            search_history_collection
+            .find(mongo_filter)
+            .sort([
+                ("searched_at", -1),
+                ("_id", -1)
+            ])
+            .skip((page - 1) * size)
+            .limit(size)
+        )
+
+        history = []
+
+        for document in cursor:
+            history.append({
+                "id": str(document["_id"]),
+                "searched_at": document["searched_at"].isoformat(),
+                "source": document.get("source", ""),
+                "filters": document.get("filters", {}),
+                "keyword": document.get("keyword", ""),
+                "total": document.get("total", 0),
+                "duration_ms": document.get("duration_ms", 0)
+            })
+
+        total_pages = math.ceil(total / size)
+
+        return jsonify({
+            "status": "success",
+            "source": source or "all",
+            "total": total,
+            "count": len(history),
+            "pagination": {
+                "page": page,
+                "size": size,
+                "total_pages": total_pages,
+                "has_next": page < total_pages,
+                "has_previous": page > 1
+            },
+            "history": history
+        }), 200
+
+    except PyMongoError as error:
+        app.logger.warning(
+            "Erreur consultation historique MongoDB : %s",
+            error
+        )
+
+        return jsonify({
+            "status": "error",
+            "message": "Historique MongoDB indisponible"
+        }), 503
