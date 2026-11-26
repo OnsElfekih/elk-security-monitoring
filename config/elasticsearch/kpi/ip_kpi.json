@@ -1,0 +1,30 @@
+{
+  "size": 0,
+  "track_total_hits": true,
+  "query": {
+    "terms": {
+      "status.keyword": ["failure", "failed"]
+    }
+  },
+  "aggs": {
+    "ip_distinctes": {
+      "cardinality": {
+        "field": "source_ip.keyword",
+        "precision_threshold": 3000
+      }
+    },
+    "top_10_ip": {
+      "terms": {
+        "field": "source_ip.keyword",
+        "size": 10,
+        "shard_size": 1000,
+        "show_term_doc_count_error": true
+      }
+    },
+    "echecs_sans_ip": {
+      "missing": {
+        "field": "source_ip.keyword"
+      }
+    }
+  }
+}

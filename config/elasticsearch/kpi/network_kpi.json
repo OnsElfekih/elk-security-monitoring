@@ -1,0 +1,26 @@
+{
+  "size": 0,
+  "track_total_hits": true,
+  "aggs": {
+    "benign": {
+      "filter": {
+        "term": {
+          "attack_label.keyword": "Benign"
+        }
+      }
+    },
+    "ssh_bruteforce": {
+      "filter": {
+        "term": {
+          "attack_label.keyword": "SSH-Bruteforce"
+        }
+      }
+    },
+    "repartition_attaques": {
+      "terms": {
+        "field": "attack_label.keyword",
+        "size": 10
+      }
+    }
+  }
+}

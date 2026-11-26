@@ -1,0 +1,34 @@
+{
+  "size": 0,
+  "track_total_hits": true,
+  "aggs": {
+    "success": {
+      "filter": {
+        "term": {
+          "status.keyword": "success"
+        }
+      }
+    },
+    "failure": {
+      "filter": {
+        "terms": {
+          "status.keyword": ["failure", "failed"]
+        }
+      }
+    },
+    "par_source": {
+      "terms": {
+        "field": "_index",
+        "size": 10
+      },
+      "aggs": {
+        "statuts": {
+          "terms": {
+            "field": "status.keyword",
+            "size": 10
+          }
+        }
+      }
+    }
+  }
+}
