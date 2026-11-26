@@ -347,7 +347,13 @@ SEARCH_FIELDS = [
 ALLOWED_SIZES = [10, 20, 50]
 MAX_RESULT_WINDOW = 10000
 
-def build_search_query(attack_label="", status="", source_ip="", keyword=""):
+def build_search_query(
+    attack_label="",
+    status="",
+    source_ip="",
+    keyword="",
+    search_mode="exact"
+):
     filters = []
 
     if attack_label:
@@ -366,17 +372,40 @@ def build_search_query(attack_label="", status="", source_ip="", keyword=""):
         })
 
     if keyword:
+        if search_mode == "exact":
+            text_query = {
+                "multi_match": {
+                    "query": keyword,
+                    "fields": SEARCH_FIELDS,
+                    "type": "phrase"
+                }
+            }
+
+        elif search_mode == "partial":
+            text_query = {
+                "multi_match": {
+                    "query": keyword,
+                    "fields": SEARCH_FIELDS,
+                    "type": "bool_prefix"
+                }
+            }
+
+        elif search_mode == "fuzzy":
+            text_query = {
+                "multi_match": {
+                    "query": keyword,
+                    "fields": SEARCH_FIELDS,
+                    "type": "best_fields",
+                    "fuzziness": "AUTO"
+                }
+            }
+
+        else:
+            raise ValueError("Mode de recherche invalide")
+
         return {
             "bool": {
-                "must": [
-                    {
-                        "multi_match": {
-                            "query": keyword,
-                            "fields": SEARCH_FIELDS,
-                            "type": "phrase"
-                        }
-                    }
-                ],
+                "must": [text_query],
                 "filter": filters
             }
         }
@@ -511,6 +540,17 @@ def get_events():
         # Parametres de tri
         # ----------------------------------------------------
 
+    
+        search_mode = request.args.get(
+            "search_mode", "exact"
+        ).strip().lower()
+
+        if search_mode not in ("exact", "partial", "fuzzy"):
+            return jsonify({
+                "status": "error",
+                "message": "search_mode doit etre exact, partial ou fuzzy"
+            }), 400
+
         sort_by = request.args.get(
             "sort_by", "id"
         ).strip().lower()
@@ -555,7 +595,8 @@ def get_events():
             attack_label=attack_label,
             status=status,
             source_ip=source_ip,
-            keyword=keyword
+            keyword=keyword,
+            search_mode=search_mode
         )
 
         # ----------------------------------------------------
@@ -694,6 +735,17 @@ def export_events():
     source_ip = request.args.get("source_ip", "").strip()
     keyword = request.args.get("q", "").strip()
 
+
+    search_mode = request.args.get(
+        "search_mode", "exact"
+    ).strip().lower()
+
+    if search_mode not in ("exact", "partial", "fuzzy"):
+        return jsonify({
+            "status": "error",
+            "message": "search_mode doit etre exact, partial ou fuzzy"
+        }), 400
+
     sort_by = request.args.get("sort_by", "id").strip().lower()
     order = request.args.get("order", "asc").strip().lower()
 
@@ -723,7 +775,8 @@ def export_events():
         attack_label=attack_label,
         status=status,
         source_ip=source_ip,
-        keyword=keyword
+        keyword=keyword,
+        search_mode=search_mode
     )
 
     if sort_by == "timestamp":

@@ -224,6 +224,13 @@ paths:
           schema:
             type: string
           description: Adresse IP source
+        - name: search_mode
+          in: query
+          description: Mode de recherche textuelle
+          schema:
+            type: string
+            enum: [exact, partial, fuzzy]
+            default: exact
         - name: q
           in: query
           schema:
@@ -307,6 +314,13 @@ paths:
             type: string
           description: Adresse IP source.
 
+        - name: search_mode
+          in: query
+          description: Mode de recherche textuelle
+          schema:
+            type: string
+            enum: [exact, partial, fuzzy]
+            default: exact
         - name: q
           in: query
           schema:
