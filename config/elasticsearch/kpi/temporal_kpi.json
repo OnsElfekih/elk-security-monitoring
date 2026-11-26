@@ -1,0 +1,31 @@
+{
+  "size": 0,
+  "track_total_hits": true,
+  "query": {
+    "term": {
+      "attack_label.keyword": "SSH-Bruteforce"
+    }
+  },
+  "aggs": {
+    "attaques_par_jour": {
+      "date_histogram": {
+        "field": "@timestamp",
+        "calendar_interval": "day",
+        "format": "yyyy-MM-dd",
+        "min_doc_count": 0
+      }
+    },
+    "premiere_attaque": {
+      "min": {
+        "field": "@timestamp",
+        "format": "yyyy-MM-dd HH:mm:ss"
+      }
+    },
+    "derniere_attaque": {
+      "max": {
+        "field": "@timestamp",
+        "format": "yyyy-MM-dd HH:mm:ss"
+      }
+    }
+  }
+}
