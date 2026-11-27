@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Module Kibana · Security Logs{% endblock %}
+{% block heading %}Module Kibana{% endblock %}
+
+{% block content %}
+
+<p class="subline">
+    Exploration et visualisation des événements de sécurité
+</p>
+
+<section class="kibana-top-grid">
+
+    <!-- État du service à gauche -->
+    <article class="panel">
+        <h2>État du service Kibana</h2>
+
+        <p>
+            État :
+            <strong id="kibana-status">Vérification...</strong>
+        </p>
+
+        <p>Port configuré : 15601</p>
+
+        <p>Index Elasticsearch :</p>
+        <ul>
+            <li>security-network</li>
+            <li>security-auth-json</li>
+            <li>security-auth-txt</li>
+        </ul>
+
+        <a class="kibana-button"
+           href="http://localhost:15601/app/discover"
+           target="_blank"
+           rel="noopener noreferrer">
+            Ouvrir Discover
+        </a>
+    </article>
+
+    <!-- Visualisations à droite -->
+    <article class="panel">
+        <h2>Visualisations disponibles</h2>
+
+        <ol>
+            <li>Total événements réseau</li>
+            <li>Total attaques SSH-Bruteforce</li>
+            <li>Total événements Benign</li>
+            <li>Répartition des classes d'attaque</li>
+            <li>Nombre moyen de paquets envoyés</li>
+            <li>Authentifications réussies et échouées</li>
+            <li>Attaques SSH-Bruteforce par port</li>
+            <li>Réussites et échecs par IP</li>
+        </ol>
+    </article>
+
+</section>
+
+<!-- Dashboard Kibana intégré -->
+<section class="panel kibana-dashboard">
+
+    <div class="section-head">
+        <h2>Security Monitoring – Overview</h2>
+
+        <a href="http://localhost:15601/app/dashboards#/view/2c26c259-471e-45c4-9ddf-29942e2c1643"
+           target="_blank"
+           rel="noopener noreferrer">
+            Ouvrir dans Kibana
+        </a>
+    </div>
+
+    <div class="kibana-frame">
+        <iframe
+            title="Security Monitoring – Overview"
+            src="http://localhost:15601/app/dashboards#/view/2c26c259-471e-45c4-9ddf-29942e2c1643?embed=true&amp;_g=%28refreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3A%272026-11-06T23%3A00%3A00.000Z%27%2Cto%3A%272026-11-14T23%3A00%3A00.000Z%27%29%29&amp;show-query-input=true&amp;show-time-filter=true"
+            width="100%"
+            height="750"
+            loading="lazy">
+        </iframe>
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kibana.js') }}"
+        defer></script>
+{% endblock %}

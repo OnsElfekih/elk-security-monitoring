@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Security Logs{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Navigation principale">
+      <div class="identity">SECURITY LOGS<small>Projet ELK</small></div>
+<nav class="nav">
+
+    <a href="{{ url_for('dashboard.page_dashboard') }}"
+       class="{% if request.path == '/dashboard' %}active{% endif %}">
+        Dashboard
+    </a>
+
+    <a href="/imports"
+       class="{% if request.path == '/imports' %}active{% endif %}">
+        Imports
+    </a>
+
+    <a href="/recherche"
+       class="{% if request.path == '/recherche' %}active{% endif %}">
+        Recherche
+    </a>
+
+    <a href="/alertes"
+       class="{% if request.path == '/alertes' %}active{% endif %}">
+        Alertes et ML
+    </a>
+
+    <a href="{{ url_for('kibana.kibana_page') }}"
+       class="{% if request.path == '/kibana' %}active{% endif %}">
+        Module Kibana
+    </a>
+
+</nav>
+      <p class="sidebar-note">Indicateurs issus des logs</p>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><h1>{% block heading %}{% endblock %}</h1><span>Analyste sécurité</span></header>
+      <main class="main">{% block content %}{% endblock %}</main>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

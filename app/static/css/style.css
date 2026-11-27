@@ -1,0 +1,168 @@
+:root {font-family:Arial,Helvetica,sans-serif;color:#182638;background:#f4f6fa;font-size:15px}
+* {box-sizing:border-box} body {margin:0} .layout {display:flex;min-height:100vh}
+.sidebar {width:238px;flex-shrink:0;background:#15283f;color:white;padding:30px 16px;display:flex;flex-direction:column}
+.identity {padding:0 12px 28px;font-size:21px;font-weight:700;letter-spacing:.02em}.identity small {display:block;color:#b9cce3;font-size:14px;font-weight:400;margin-top:8px}
+.nav {display:grid;gap:9px}.nav a,.nav .pending {padding:14px;border-radius:8px;color:#b9cce3;text-decoration:none;font-size:16px}.nav a.active {background:#2b4667;color:#fff}.nav a:hover {background:#213b58}.nav .pending {opacity:.65}.sidebar-note {margin-top:auto;color:#b9cce3;font-size:12px;padding:12px}
+.workspace {flex:1;min-width:0}.topbar {height:88px;background:#fff;border-bottom:1px solid #e1e6ee;display:flex;justify-content:space-between;align-items:center;padding:0 38px}.topbar h1 {font-size:27px}.topbar span {font-size:14px}
+.main {padding:28px 38px 48px}.subline {color:#53667f;margin:0 0 15px}.filters {display:flex;flex-wrap:wrap;align-items:end;gap:15px;background:white;border:1px solid #dce3ed;border-radius:10px;padding:14px 18px}.filters label {display:flex;flex-direction:column;gap:5px;color:#53667f;font-size:12px}.filters input,.filters select {padding:10px;border:1px solid #dce3ed;border-radius:6px;background:white;min-width:150px;color:#182638}.filters button {padding:11px 18px;background:#2457a7;border:0;color:white;border-radius:8px;cursor:pointer}.filters button.secondary {color:#2457a7;background:#edf3fc}
+.message {min-height:20px;color:#53667f;font-size:13px}.message.error {color:#ae2837}.metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}.panel {background:white;border:1px solid #dce3ed;border-radius:10px;padding:20px}.metric {min-height:132px}.metric h2 {font-size:16px;font-weight:400;margin:0 0 17px}.metric strong {display:block;font-size:29px;line-height:1.2}.metric p {font-size:12px;color:#53667f;margin:10px 0 0}.charts {display:grid;grid-template-columns:1.7fr 1fr;gap:18px;margin-bottom:22px}.charts h2,.alerts h2 {font-size:18px;margin:0 0 20px}.bar-chart {display:flex;align-items:end;gap:6px;min-height:220px;overflow-x:auto;border-bottom:1px solid #ccd5e1;padding:10px 4px 0}.bar-item {display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:58px;flex:1}.bar-item .column {width:64%;max-width:45px;min-height:2px;background:#2457a7;border-radius:4px 4px 0 0}.bar-item small {font-size:10px;color:#53667f;white-space:nowrap}.ip-row {display:grid;grid-template-columns:1fr 3fr 48px;gap:10px;align-items:center;margin:18px 0;font-size:13px}.ip-row .track {background:#e8eef7;height:13px;border-radius:4px;overflow:hidden}.ip-row .fill {height:100%;background:#2457a7}.ip-row b {text-align:right}.section-head {display:flex;justify-content:space-between;gap:10px}.section-head span,.alerts p {font-size:13px;color:#53667f}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+@media(max-width:700px){.layout{display:block}.sidebar{width:100%;padding:15px}.identity{padding:0 0 14px}.nav{display:flex;overflow-x:auto}.nav a,.nav .pending {white-space:nowrap;padding:8px}.sidebar-note{display:none}.topbar{padding:16px;height:auto}.topbar h1{font-size:20px}.main{padding:18px}.metrics{grid-template-columns:1fr}.charts{grid-template-columns:1fr}}
+/* KAN-70 : alignement du graphique des échecs */
+.bar-chart {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 220px;
+    overflow-x: auto;
+    padding: 10px 4px 0;
+}
+
+.bar-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0;
+    flex: 1;
+    min-width: 58px;
+    height: 205px;
+}
+
+.bar-item .column {
+    width: 64%;
+    max-width: 45px;
+    min-height: 2px;
+    background: #2457a7;
+    border-radius: 4px 4px 0 0;
+    flex-shrink: 0;
+}
+
+.bar-item small {
+    display: block;
+    height: 18px;
+    line-height: 18px;
+    font-size: 10px;
+    color: #53667f;
+    white-space: nowrap;
+    text-align: center;
+    flex-shrink: 0;
+}
+/* KAN-73 - Module Kibana */
+
+.kibana-status {
+    margin-bottom: 20px;
+}
+
+.kibana-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.kibana-button {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 12px 20px;
+    background: #2457a7;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.kibana-button:hover {
+    background: #17365d;
+}
+
+@media (max-width: 700px) {
+    .kibana-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* KAN-73 – Module Kibana */
+/* KAN-73 - Module Kibana */
+
+.kibana-status {
+    margin-bottom: 20px;
+}
+
+.kibana-top-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.kibana-top-grid .panel {
+    min-width: 0;
+}
+
+.kibana-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.kibana-button {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 12px 20px;
+    background: #2457a7;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.kibana-button:hover {
+    background: #17365d;
+}
+
+/* Dashboard intégré */
+
+.kibana-dashboard {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin-bottom: 22px;
+}
+
+.kibana-dashboard .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.kibana-frame {
+    display: block;
+    width: 100%;
+    height: 850px;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #dce3ed;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.kibana-iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .kibana-top-grid,
+    .kibana-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kibana-frame {
+        height: 600px;
+    }
+}

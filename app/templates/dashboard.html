@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard sécurité · Security Logs{% endblock %}
+{% block heading %}Dashboard sécurité{% endblock %}
+{% block content %}
+  <p class="subline">Période commune aux indicateurs et aux graphiques d'authentification</p>
+  <form class="filters" id="filters">
+    <label>Début (UTC)<input type="datetime-local" name="start" id="start"></label>
+    <label>Fin (UTC)<input type="datetime-local" name="end" id="end"></label>
+    <label for="source">Source des logs
+    <select id="source" name="source">
+        <option value="all">Toutes les sources</option>
+        <option value="json">Logs JSON</option>
+        <option value="txt">Logs TXT</option>
+    </select>
+</label>
+    <button type="button" class="secondary" id="clear">Toutes les périodes</button>
+  </form>
+  <p class="message" id="message" role="status" aria-live="polite">Chargement des données…</p>
+  <section class="metrics" aria-label="Indicateurs">
+    <article class="panel metric"><h2>Tentatives</h2><strong id="total">—</strong><p>Authentifications</p></article>
+    <article class="panel metric"><h2>Taux d’échec</h2><strong id="rate">—</strong><p id="rate_detail">Authentifications échouées / total</p></article>
+    <article class="panel metric"><h2>Accès refusés</h2><strong>Non disponible</strong><p>Pas de catégorie distincte validée</p></article>
+    <article class="panel metric"><h2>Alertes ouvertes</h2><strong>Non disponible</strong><p>Disponible avec le module d'alertes</p></article>
+  </section>
+  <section class="charts">
+    <article class="panel"><h2>Échecs par heure (UTC)</h2><div id="timeline" class="bar-chart"><p>Chargement…</p></div></article>
+    <article class="panel"><h2>IP avec le plus d’échecs</h2><div id="ips" class="ip-list"><p>Chargement…</p></div></article>
+  </section>
+  <section class="panel alerts"><div class="section-head"><h2>Dernières alertes</h2><span>Module de détection non disponible</span></div><p>Les alertes apparaîtront ici après l'implémentation des règles et du module ML.</p></section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>{% endblock %}
