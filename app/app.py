@@ -21,6 +21,10 @@ from pymongo.errors import PyMongoError
 # ============================================================
 
 app = Flask(__name__)
+from dashboard_routes import bp_dashboard
+app.register_blueprint(bp_dashboard)
+from kibana_routes import bp_kibana
+app.register_blueprint(bp_kibana)
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_SIZE
