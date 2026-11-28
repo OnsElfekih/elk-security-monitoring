@@ -373,9 +373,16 @@ def build_search_query(
         })
 
     if status:
-        filters.append({
-            "term": {"status.keyword": status}
-        })
+        if status in ("failure", "failed"):
+            filters.append({
+                "terms": {
+                    "status.keyword": ["failure", "failed"]
+                }
+            })
+        else:
+            filters.append({
+                "term": {"status.keyword": status}
+            })
 
     if source_ip:
         filters.append({
