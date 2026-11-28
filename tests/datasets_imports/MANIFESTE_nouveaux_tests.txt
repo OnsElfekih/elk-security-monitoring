@@ -1,0 +1,28 @@
+JEUX DE TEST KAN-71 – 28/11/2026
+
+FICHIERS VALIDES (attendus après indexation)
+kan71_valide_reseau_2000.csv   : 2000 événements -> security-network
+kan71_valide_reseau_5000.csv   : 5000 événements -> security-network
+kan71_valide_auth_1000.json   : 1000 événements -> security-auth-json
+kan71_valide_auth_2000.jsonl  : 2000 événements -> security-auth-json
+kan71_valide_ssh_1200.txt     : 1200 événements -> security-auth-txt
+kan71_valide_ssh_2500.txt     : 2500 événements -> security-auth-txt
+TOTAL nouveaux événements valides prévus : 13700
+
+FICHIERS CONTENANT DES ERREURS (à tester séparément)
+kan71_erreurs_reseau_150.csv  : 150 lignes, dont 3 invalides aux lignes 19, 66, 111
+  port non numérique, source_dataset incorrect, event_id manquant
+kan71_erreurs_auth_100.json  : 100 objets, dont 3 invalides aux objets 10, 40, 80
+  event_id absent, source_dataset incorrect, event_id vide
+kan71_erreurs_auth_120.jsonl : 120 objets, dont 2 invalides aux lignes 20, 70
+  event_id vide, source_dataset incorrect
+kan71_erreurs_ssh_150.txt    : 150 lignes, dont 3 invalides aux lignes 15, 55, 105
+  source_dataset incorrect, format sshd invalide, horodatage invalide
+
+IMPORTANT POUR LA VERSION ACTUELLE DE L'API KAN-71 :
+Le backend inspect_file refuse tout le fichier si une ligne est invalide.
+Les lignes valides des fichiers d'erreurs ne sont PAS indexées.
+Tester séparément les fichiers valides et les fichiers contenant des erreurs.
+
+Ces données sont synthétiques. IDs propres aux nouveaux tests.
+Le script generer_datasets_supplementaires.py régénère les fichiers.
