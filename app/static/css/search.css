@@ -1,0 +1,71 @@
+/* KAN-75 : styles limites a l'interface Recherche. */
+.search-form {padding:22px;margin-bottom:14px}
+.search-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.search-fields label {display:flex;flex-direction:column;gap:7px;font-size:13px;color:#53667f;min-width:0}
+.search-fields input,.search-fields select {width:100%;min-width:0;padding:12px;border:1px solid #dce3ed;border-radius:8px;background:#f9fafc;color:#182638;font:inherit}
+.search-form-actions {display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.search-form-actions button,.search-secondary {padding:11px 16px;border-radius:8px;border:1px solid #2457a7;background:#2457a7;color:white;cursor:pointer;font:inherit;font-size:13px}
+.search-form-actions .search-secondary,button.search-secondary {background:#fff;color:#2457a7;border-color:#cbd7e8}
+.search-form button:disabled,.search-pagination button:disabled {opacity:.45;cursor:not-allowed}
+.search-heading {display:flex;align-items:center;justify-content:space-between;gap:15px;margin:15px 0}
+.search-heading h2 {font-size:19px;margin:0 0 8px}.search-heading .subline {margin:0;font-size:13px}
+.search-table-scroll {max-width:100%;overflow-x:auto}
+.search-table {width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.search-table th,.search-table td {padding:13px 12px;border-bottom:1px solid #dce3ed;white-space:nowrap}
+.search-table th {background:#edf2f8;color:#182638;font-weight:600}
+.search-table td .search-secondary {padding:7px 12px}
+.search-table td.search-message-cell {color:#53667f}
+.search-results,.search-history,.search-detail {margin-bottom:18px}
+.search-pagination {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px;font-size:13px;color:#53667f}
+.search-pagination div {display:flex;gap:10px}
+.search-detail pre {overflow:auto;max-height:450px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafd;border:1px solid #dce3ed;border-radius:8px;padding:16px;font-size:12px}
+.search-history {margin-top:18px}
+@media(max-width:1100px){.search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.search-fields{grid-template-columns:1fr}.search-heading,.search-pagination{align-items:stretch;flex-direction:column}.search-form-actions{justify-content:stretch}.search-form-actions button{flex:1}}
+
+/* KAN-75 : autocomplétion IP et recherche sans bouton */
+.search-combo {display:flex;position:relative;width:100%;min-width:0}
+.search-fields .search-combo input {padding-right:42px}
+.search-combo-toggle {position:absolute;top:1px;right:1px;bottom:1px;width:39px;border:0;border-left:1px solid #dce3ed;border-radius:0 7px 7px 0;background:#edf3fc;color:#2457a7;cursor:pointer;font-size:20px}
+.search-options {position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:225px;overflow-y:auto;background:white;border:1px solid #b5c5df;border-radius:8px;box-shadow:0 12px 24px rgba(21,40,63,.13)}
+.search-options[hidden] {display:none}
+.search-ip-option {display:block;width:100%;padding:11px 13px;border:0;border-bottom:1px solid #eef1f6;background:white;color:#182638;text-align:left;font:inherit;cursor:pointer}
+.search-ip-option:hover,.search-ip-option.active {background:#edf3fc;color:#2457a7}
+.search-options-empty {display:block;padding:13px;color:#53667f;font-size:12px}
+.search-help {display:block;color:#53667f;font-size:11px;font-weight:400;line-height:1.4}
+.search-form-actions {margin-top:10px}
+
+/* KAN-75: mot-cle autocomplete et suppression selectionnee */
+.search-keyword-label .search-combo {display:flex}
+.search-history-actions {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search-danger {padding:10px 14px;border:1px solid #ae2837;border-radius:8px;background:#ae2837;color:#fff;cursor:pointer;font:inherit;font-size:13px}
+.search-danger:disabled {opacity:.45;cursor:not-allowed}
+.search-history .search-table input[type="checkbox"] {width:16px;height:16px;accent-color:#2457a7;cursor:pointer}
+.search-history .search-table th:first-child,.search-history .search-table td:first-child {width:35px;text-align:center;padding:9px}
+@media(max-width:700px){.search-history-actions{width:100%}.search-history-actions button{flex:1}}
+
+/* KAN-75 : bouton de suppression totale */
+.search-danger-outline {background:#fff;color:#ae2837}
+.search-danger-outline:hover:not(:disabled) {background:#fff0f1}
+
+
+/* KAN-75 : fenêtre de confirmation intégrée à l'interface Recherche */
+.search-confirm-dialog {width:min(94vw,520px);max-height:90vh;overflow:auto;border:1px solid #dce3ed;border-radius:15px;background:#fff;color:#182638;padding:27px 28px 23px;box-shadow:0 20px 60px rgba(21,40,63,.23);font:inherit}
+.search-confirm-dialog::backdrop {background:rgba(18,35,57,.55);backdrop-filter:blur(2px)}
+.search-confirm-top {display:flex;align-items:flex-start;gap:15px}
+.search-confirm-top h2 {margin:2px 0 8px;font-size:21px;line-height:1.3}
+.search-confirm-top p {margin:0;color:#53667f;font-size:14px;line-height:1.6}
+.search-confirm-icon {display:grid;place-items:center;flex-shrink:0;width:43px;height:43px;border-radius:12px;background:#fff0f1;color:#ae2837;font-weight:700;font-size:24px}
+.search-confirm-scope {margin:23px 0;padding:15px 17px;background:#f7f9fc;border:1px solid #dce3ed;border-radius:10px}
+.search-confirm-scope p {margin:0 0 7px;font-size:13px;line-height:1.5}
+.search-confirm-scope p:last-child {margin:0;color:#53667f}
+.search-confirm-label {display:block;font-size:13px;color:#53667f;margin-bottom:9px}
+.search-confirm-label strong {font-weight:700;color:#182638}
+.search-confirm-dialog input {display:block;min-width:0;width:100%;border:1px solid #b7c7dd;border-radius:8px;padding:12px;font:inherit;color:#182638;background:#fff}
+.search-confirm-dialog input:focus-visible {outline:2px solid #2457a7;outline-offset:1px}
+.search-confirm-feedback {min-height:20px;margin:8px 0 19px;color:#53667f;font-size:12px;line-height:1.5}
+.search-confirm-feedback.error {color:#ae2837}
+.search-confirm-buttons {display:flex;justify-content:flex-end;gap:10px}
+.search-confirm-buttons button {font-size:13px;padding:11px 16px;border-radius:8px}
+.search-confirm-buttons button:disabled {opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.search-confirm-dialog{padding:21px}.search-confirm-buttons{flex-direction:column-reverse}.search-confirm-buttons button{width:100%}}
