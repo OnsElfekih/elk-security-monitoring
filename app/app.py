@@ -27,6 +27,8 @@ from kibana_routes import bp_kibana
 app.register_blueprint(bp_kibana)
 from imports_routes import bp_imports
 app.register_blueprint(bp_imports)
+from imports_delete_routes import bp_imports_delete
+app.register_blueprint(bp_imports_delete)
 from search_routes import bp_search
 app.register_blueprint(bp_search)
 

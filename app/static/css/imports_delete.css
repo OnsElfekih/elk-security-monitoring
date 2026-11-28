@@ -1,0 +1,46 @@
+/* KAN-71 : historique, sélection et confirmation des suppressions. */
+.imports-history-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0;color:#53667f;font-size:13px}
+.imports-history-tools button,.imports-delete-row{padding:9px 12px;border:1px solid #cbd9ee;border-radius:7px;background:#fff;color:#a22e3a;cursor:pointer;font:inherit;font-size:12px}
+.imports-history-tools button:disabled{opacity:.45;cursor:not-allowed}
+.imports-history-tools label{display:flex;align-items:center;gap:7px}
+.imports-select-row,.imports-select-all{accent-color:#2457a7;width:15px;height:15px}
+.imports-history td .imports-delete-row{margin-left:8px}
+.imports-delete-message{margin:10px 0;color:#53667f;font-size:13px}
+.imports-delete-message.error{color:#a22e3a}
+.imports-delete-dialog{border:1px solid #cbd9ee;border-radius:12px;padding:22px;width:min(520px,calc(100vw - 32px));color:#182638;box-shadow:0 12px 42px #15283f33}
+.imports-delete-dialog::backdrop{background:#15283f80}
+.imports-delete-dialog h3{margin:0 0 12px;font-size:19px}
+.imports-delete-dialog p{font-size:14px;line-height:1.5}
+.imports-delete-dialog select{width:100%;padding:11px;border:1px solid #cbd9ee;border-radius:7px;background:#fff;color:#182638}
+.imports-delete-dialog .imports-delete-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+.imports-delete-dialog button{padding:10px 14px;border:1px solid #cbd9ee;border-radius:7px;background:#fff;cursor:pointer}
+.imports-delete-dialog button.danger{background:#a22e3a;border-color:#a22e3a;color:#fff}
+.imports-delete-dialog button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* KAN-71 - confirmation unique et lisible */
+.imports-delete-dialog {
+  width: min(94vw, 510px);
+  max-height: 88vh;
+  overflow-y: auto;
+  border: 1px solid #d8e0ea;
+  border-radius: 16px;
+  padding: 26px;
+  background: #fff;
+  color: #172b45;
+  box-shadow: 0 28px 80px rgba(8, 20, 39, .28);
+}
+.imports-delete-dialog::backdrop { background: rgba(8,20,39,.65); backdrop-filter: blur(2px); }
+.imports-delete-dialog h3 { margin: 0 0 12px; font-size: 21px; font-weight: 700; }
+.imports-delete-dialog > p:not(.imports-delete-explanation) { margin: 0 0 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.imports-delete-dialog select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; margin: 0 0 14px; border: 1px solid #b9c9dc; border-radius: 8px; background: white; color: #17304f; font: inherit; }
+.imports-delete-dialog .imports-delete-explanation { padding: 12px 14px; border-radius: 8px; background: #fff3f1; border: 1px solid #f4c9c3; color: #812b22; font-size: 14px; line-height: 1.5; }
+.imports-delete-dialog .imports-delete-acknowledge { display: flex; gap: 10px; align-items: flex-start; margin: 15px 0 18px; cursor: pointer; font-size: 14px; line-height: 1.5; }
+.imports-delete-dialog .imports-delete-acknowledge[hidden] { display: none; }
+.imports-delete-dialog .imports-delete-acknowledge input { margin-top: 4px; flex: none; width: 16px; height: 16px; accent-color: #ad302a; }
+.imports-delete-dialog .imports-delete-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.imports-delete-dialog .imports-delete-actions button { min-height: 42px; padding: 10px 16px; border-radius: 8px; cursor: pointer; font: inherit; }
+.imports-delete-dialog .imports-delete-actions .danger { background: #b52f2b; color: #fff; border: 1px solid #b52f2b; }
+.imports-delete-dialog .imports-delete-actions .danger:hover:not(:disabled) { background: #922420; }
+.imports-delete-dialog .imports-delete-actions button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 520px) { .imports-delete-dialog { padding: 20px; } .imports-delete-dialog .imports-delete-actions button { flex: 1; } }
