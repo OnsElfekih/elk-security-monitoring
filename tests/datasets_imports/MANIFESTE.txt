@@ -1,0 +1,10 @@
+Tests KAN-71 – fichiers synthétiques
+reseau_010.csv | 10 événements | security-network
+reseau_500.csv | 500 événements | security-network
+reseau_300.csv | 300 événements | security-network
+auth_json_015.json | 15 événements | security-auth-json
+auth_json_025.json | 25 événements | security-auth-json
+auth_jsonl_020.jsonl | 20 événements | security-auth-json
+auth_txt_012.txt | 12 événements | security-auth-txt
+auth_txt_018.txt | 18 événements | security-auth-txt
+TOTAL: 900 événements

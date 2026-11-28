@@ -1,0 +1,11 @@
+event_id,event_type,event_category,source_dataset,is_duplicate,destination_port,network_protocol,flow_duration,total_forward_packets,total_backward_packets,total_forward_bytes,total_backward_bytes,flow_bytes_per_second,flow_packets_per_second,syn_flag_count,rst_flag_count,attack_label
+KAN71-N01-000001,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,45186,3,3,192,192,2126.87,49.96,0,0,Benign
+KAN71-N01-000002,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,92232,6,3,384,192,2116.4,19.37,0,0,Benign
+KAN71-N01-000003,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,90803,4,1,256,64,2442.02,36.97,0,0,Benign
+KAN71-N01-000004,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,9145,2,8,128,512,2339.96,8.19,0,0,Benign
+KAN71-N01-000005,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,54749,7,1,448,64,2660.77,22.28,0,0,Benign
+KAN71-N01-000006,network_flow,network,cicids2018_ssh_bruteforce,false,22,6,49084,23,4,1472,256,2569.81,51.18,1,0,SSH-Bruteforce
+KAN71-N01-000007,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,91489,7,8,448,512,635.8,75.44,0,0,Benign
+KAN71-N01-000008,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,59539,7,3,448,192,2864.06,18.12,0,0,Benign
+KAN71-N01-000009,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,54951,2,6,128,384,277.56,6.76,0,0,Benign
+KAN71-N01-000010,network_flow,network,cicids2018_ssh_bruteforce,false,80,6,8087,4,5,256,320,2901.91,39.63,0,0,Benign
