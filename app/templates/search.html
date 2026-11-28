@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Recherche | Security Logs{% endblock %}
+{% block heading %}Recherche des événements{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/search.css') }}">
+<p class="subline">UC02 et UC03 — La recherche et l'export utilisent les mêmes filtres.</p>
+<form id="search-form" class="search-form panel" autocomplete="off">
+  <div class="search-fields">
+    <label class="search-keyword-label" for="search-q">Recherche libre (utilisateur, message, attaque)
+      <span class="search-combo" id="search-q-combo">
+        <input id="search-q" name="q" type="search" role="combobox" aria-autocomplete="list"
+          aria-expanded="false" aria-controls="search-q-list" autocomplete="off"
+          placeholder="Choisir ou saisir un nom d'utilisateur ou mot-clé">
+        <button type="button" id="search-q-toggle" class="search-combo-toggle"
+          aria-label="Afficher les suggestions de mots-clés">▾</button>
+        <span id="search-q-list" class="search-options" role="listbox" hidden></span>
+      </span>
+      <small class="search-help">Suggestions issues d'Elasticsearch. La saisie libre reste possible.</small>
+    </label>
+    <label>Mode de recherche
+      <select id="search-mode" name="search_mode"><option value="exact">Exacte</option><option value="partial">Partielle</option><option value="fuzzy">Approximative</option></select>
+    </label>
+    <label>Source
+      <select id="search-source" name="source"><option value="">Toutes les sources</option><option value="network">Réseau (CSV)</option><option value="json">Authentification JSON</option><option value="txt">Authentification TXT</option></select>
+    </label>
+    <label class="search-ip-label" for="search-ip">IP source
+      <span class="search-combo" id="search-ip-combo">
+        <input id="search-ip" name="source_ip" type="text" role="combobox"
+          aria-autocomplete="list" aria-expanded="false" aria-controls="search-ip-list"
+          autocomplete="off" placeholder="Choisir ou saisir une adresse IP">
+        <button type="button" id="search-ip-toggle" class="search-combo-toggle" aria-label="Afficher les adresses IP" aria-controls="search-ip-list">▾</button>
+        <span id="search-ip-list" class="search-options" role="listbox" hidden></span>
+      </span>
+      <small class="search-help">Saisissez une IP pour filtrer la liste et les résultats.</small>
+    </label>
+    <label>Classe d'attaque
+      <select id="search-attack" name="attack_label"><option value="">Toutes les classes</option></select>
+    </label>
+    <label>Résultat
+      <select id="search-status" name="status"><option value="">Tous</option><option value="success">Succès</option><option value="failure">Échec</option></select>
+    </label>
+    <label>Trier par <select id="search-sort" name="sort_by"><option value="timestamp">Date</option><option value="id">Identifiant</option></select></label>
+    <label>Ordre <select id="search-order" name="order"><option value="desc">Décroissant</option><option value="asc">Croissant</option></select></label>
+    <label>Par page <select id="search-size" name="size"><option>10</option><option>20</option><option>50</option></select></label>
+  </div>
+  <div class="search-form-actions">
+    <button id="search-reset" type="button" class="search-secondary">Réinitialiser</button>
+    
+  </div>
+</form>
+<p id="search-message" class="message" role="status" aria-live="polite">Les résultats se mettent à jour automatiquement.</p>
+<div class="search-heading">
+  <div><h2 id="search-count">Résultats de recherche</h2><p id="search-summary" class="subline">Les résultats proviennent d'Elasticsearch.</p></div>
+  <button id="search-export" type="button" class="search-secondary">Exporter CSV</button>
+</div>
+<section class="panel search-results" aria-label="Résultats">
+  <div class="search-table-scroll">
+    <table class="search-table"><thead><tr>
+      <th>Date UTC</th><th>Source</th><th>IP source</th><th>Utilisateur</th><th>Événement</th><th>Résultat</th><th>Fichier importé</th><th>Détail</th>
+    </tr></thead><tbody id="search-body"><tr><td colspan="8">Chargement...</td></tr></tbody></table>
+  </div>
+  <div class="search-pagination"><span id="search-page-label">Page 1</span><div><button id="search-prev" type="button" class="search-secondary" disabled>Précédent</button><button id="search-next" type="button" class="search-secondary" disabled>Suivant</button></div></div>
+</section>
+<section class="panel search-detail" id="search-detail" hidden aria-label="Détail de l'événement">
+  <div class="search-heading"><h2>Détail de l'événement</h2><button id="search-close-detail" type="button" class="search-secondary">Fermer</button></div>
+  <pre id="search-detail-data"></pre>
+</section>
+<section class="panel search-history" aria-label="Historique des recherches">
+  <div class="search-heading"><div><h2>Historique des recherches</h2><p class="subline">Dernières recherches enregistrées dans MongoDB.</p></div>
+    <div class="search-history-actions">
+      <button id="search-delete-history" type="button" class="search-danger" disabled>Supprimer la sélection (0)</button>
+      <button id="search-clear-history" type="button" class="search-danger search-danger-outline" disabled>Supprimer tout l’historique</button>
+      <button id="search-refresh-history" type="button" class="search-secondary">Actualiser</button>
+    </div>
+  </div>
+  <p id="search-history-message" class="message" role="status" aria-live="polite"></p>
+  <div class="search-table-scroll"><table class="search-table"><thead><tr><th><input id="search-history-all" type="checkbox" aria-label="Sélectionner toutes les recherches de cette page"></th><th>Date</th><th>Source</th><th>Mot-clé</th><th>Filtres</th><th>Résultats</th><th>Action</th></tr></thead><tbody id="search-history-body"><tr><td colspan="7">Chargement...</td></tr></tbody></table></div>
+</section>
+<!-- Confirmation intégrée à la page (aucune boîte prompt du navigateur). -->
+<dialog id="search-clear-dialog" class="search-confirm-dialog" aria-labelledby="search-clear-title" aria-describedby="search-clear-description">
+  <div class="search-confirm-top">
+    <span class="search-confirm-icon" aria-hidden="true">!</span>
+    <div>
+      <h2 id="search-clear-title">Supprimer tout l’historique ?</h2>
+      <p id="search-clear-description">Cette action supprimera toutes les recherches enregistrées dans MongoDB.</p>
+    </div>
+  </div>
+  <div class="search-confirm-scope">
+    <p><strong id="search-clear-count">Historique des recherches</strong> concerné</p>
+    <p>Les logs Elasticsearch et les importations seront conservés.</p>
+  </div>
+  <label class="search-confirm-label" for="search-clear-phrase">
+    Pour confirmer, saisissez <strong>SUPPRIMER TOUT</strong>
+  </label>
+  <input id="search-clear-phrase" type="text" placeholder="SUPPRIMER TOUT" autocomplete="off" spellcheck="false" aria-describedby="search-clear-feedback">
+  <p id="search-clear-feedback" class="search-confirm-feedback" role="status" aria-live="polite">La suppression reste désactivée tant que la confirmation n'est pas saisie.</p>
+  <div class="search-confirm-buttons">
+    <button id="search-clear-cancel" type="button" class="search-secondary">Annuler</button>
+    <button id="search-clear-accept" type="button" class="search-danger" disabled>Supprimer définitivement</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/search.js') }}"></script>{% endblock %}

@@ -27,6 +27,9 @@ from kibana_routes import bp_kibana
 app.register_blueprint(bp_kibana)
 from imports_routes import bp_imports
 app.register_blueprint(bp_imports)
+from search_routes import bp_search
+app.register_blueprint(bp_search)
+
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
 # KAN-71: no global multipart size cap; legacy /api/upload keeps its 10MB check.
