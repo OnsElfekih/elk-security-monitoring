@@ -1,0 +1,50 @@
+/* KAN-73 : complément limité au module Kibana. */
+.kibana-embedded-toolbar {align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.kibana-embedded-toolbar h2 {margin:0 0 10px}
+.kibana-embedded-toolbar .subline {margin:0;color:#53667f;font-size:13px}
+.kibana-refresh-button {padding:11px 15px;border-radius:8px;border:1px solid #b6c8e3;background:#edf3fc;color:#2457a7;font-size:13px;cursor:pointer;white-space:nowrap}
+.kibana-refresh-button:hover {background:#dbe9fd}
+.kibana-dashboard #kibana-frame-message {margin:0 0 10px;min-height:18px}
+.kibana-dashboard .kibana-frame {height:900px}
+@media(max-width:700px) {.kibana-refresh-button{width:100%}.kibana-dashboard .kibana-frame{height:650px}}
+
+/* Dashboard Kibana : largeur et hauteur disponibles */
+
+.kibana-dashboard {
+    width: 100%;
+    max-width: none;
+    padding: 12px;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.kibana-embedded-toolbar {
+    margin-bottom: 8px;
+}
+
+.kibana-frame {
+    width: 100%;
+    height: calc(100vh - 190px);
+    min-height: 700px;
+    overflow: hidden;
+}
+
+.kibana-iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Écrans plus petits */
+
+@media (max-width: 768px) {
+    .kibana-dashboard {
+        padding: 6px;
+    }
+
+    .kibana-frame {
+        height: calc(100vh - 150px);
+        min-height: 550px;
+    }
+}

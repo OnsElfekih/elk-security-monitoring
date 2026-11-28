@@ -40,4 +40,6 @@
   <div id="imports-events" class="imports-preview" hidden></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/imports.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/imports.js') }}" defer></script><link rel="stylesheet" href="{{ url_for('static', filename='css/imports_delete.css') }}">
+<script src="{{ url_for('static', filename='js/imports_delete.js') }}" defer></script>
+{% endblock %}

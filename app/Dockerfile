@@ -17,3 +17,5 @@ COPY kibana_routes.py .
 
 COPY imports_routes.py .
 COPY search_routes.py .
+
+COPY imports_delete_routes.py .
