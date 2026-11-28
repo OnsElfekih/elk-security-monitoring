@@ -166,3 +166,82 @@
         height: 600px;
     }
 }
+
+/* KAN-71. Keeps base.html sidebar and dashboard theme unchanged. */
+.imports-grid {display:grid;grid-template-columns:1fr 1.12fr;gap:18px;margin-bottom:20px}
+.imports-grid h2,.imports-history h2 {font-size:18px;margin:0 0 12px}
+.imports-drop {display:flex;flex-direction:column;align-items:center;gap:14px;margin:15px 0 22px;padding:34px 16px;border:2px dashed #8eacdb;border-radius:10px;background:#f8fafd;text-align:center;cursor:pointer}
+.imports-drop strong {color:#2457a7;font-size:17px}.imports-drop span{color:#53667f;font-size:13px}.imports-drop input{max-width:95%}
+#imports-selected {color:#53667f;overflow-wrap:anywhere;font-size:14px;line-height:1.8}
+.imports-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}
+.imports-stats div{border:1px solid #dce3ed;border-radius:8px;background:#f8fafd;padding:16px 10px}
+.imports-stats strong{display:block;font-size:28px;color:#2457a7}.imports-stats span{font-size:12px;color:#53667f}
+.imports-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.imports-preview{min-height:100px;border:1px solid #dce3ed;border-radius:8px;padding:12px;background:#fff;overflow:auto}
+.imports-error{color:#ae2837}.imports-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:18px}
+.imports-actions button,.imports-history button,.imports-tabs button{padding:10px 13px;background:#2457a7;color:white;border:0;border-radius:7px;cursor:pointer;font-size:13px}
+.imports-actions button:disabled{opacity:.45;cursor:not-allowed}
+.imports-actions button.imports-secondary,.imports-history button.imports-secondary,.imports-tabs button.imports-secondary{background:#edf3fc;border:1px solid #cbd9ee;color:#2457a7}
+.imports-history .section-head{align-items:center;margin-bottom:8px}.imports-history .section-head h2{margin:0}
+.imports-table-scroll{overflow-x:auto;max-width:100%}.imports-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}.imports-table th,.imports-table td{padding:12px 10px;border-bottom:1px solid #dce3ed;white-space:nowrap}.imports-table th{background:#edf2f8;font-weight:600}.imports-history #imports-events{margin-top:22px}
+@media(max-width:1050px){.imports-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.imports-stats{grid-template-columns:1fr}.imports-actions{justify-content:stretch}.imports-actions button{flex:1}}
+
+/* KAN-71 – FIDELITE MAQUETTE : BEGIN */
+/* KAN-71 – fidelity to docs/figma/02_imports.svg.
+   These overrides are scoped to Imports; base.html, Dashboard and Kibana stay untouched. */
+.imports-intro {margin:0 0 20px}
+.imports-grid {display:grid;grid-template-columns:minmax(0,540fr) minmax(0,564fr);gap:16px;margin-bottom:19px;align-items:stretch}
+.imports-grid>.panel {min-width:0;min-height:490px;padding:20px 21px}
+.imports-grid h2,.imports-history h2 {font-size:20px;font-weight:600;color:#182638;margin:0 0 13px}
+.imports-grid .subline {font-size:14px;margin-bottom:18px}
+.imports-drop {height:156px;margin:0 0 22px;padding:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:2px dashed #8eacdb;border-radius:9px;background:#f8fafd;cursor:pointer}
+.imports-drop:hover,.imports-drop:focus-within {background:#edf3fc;border-color:#2457a7}
+.imports-drop strong {font-size:15px;color:#2457a7;font-weight:600}
+.imports-drop span {font-size:12px;color:#53667f}
+.imports-drop input {position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.imports-selected {display:flex;flex-direction:column;gap:10px;color:#53667f}
+.imports-file {display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:12px 14px;border:1px solid #dce3ed;border-radius:8px;background:#fff}
+.imports-file-meta {min-width:0;display:flex;flex-direction:column;gap:4px}
+.imports-file-meta strong {font-size:14px;color:#182638;overflow-wrap:anywhere}
+.imports-file-meta small {font-size:12px;color:#53667f}
+.imports-file-right {display:flex;align-items:center;gap:10px;flex-shrink:0}
+.imports-file-right span {font-size:12px;color:#53667f}
+.imports-file-format {font-size:11px;font-weight:600;background:#edf3fc;color:#2457a7;border-radius:5px;padding:5px 7px}
+.imports-selection-summary {margin:18px 0 0;color:#2457a7;font-size:14px}
+.imports-tabs {display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 12px;min-height:38px}
+.imports-tabs button,.imports-tabs button.imports-secondary {flex:1 0 0;padding:8px 10px;border:1px solid #dce3ed;border-radius:7px;background:#fff;color:#53667f;white-space:nowrap;font-size:12px;cursor:pointer;min-width:max-content}
+.imports-tabs button.active,.imports-tabs button.active.imports-secondary {border-color:#2457a7;background:#edf3fc;color:#2457a7;font-weight:700}
+.imports-preview {min-height:172px;max-height:230px;border:1px solid #dce3ed;background:#fff;padding:10px;border-radius:8px;overflow:auto;font-size:12px}
+.imports-preview p {margin:3px 0 10px;color:#53667f;font-size:12px}
+.imports-preview .imports-table-scroll {overflow-x:auto;max-width:100%}
+.imports-preview .imports-table {font-size:11px}
+.imports-preview .imports-table th,.imports-preview .imports-table td {padding:9px 7px}
+.imports-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.imports-stats .imports-stat {padding:10px 13px;border:1px solid #dce3ed;border-radius:8px;background:#edf3fc;min-height:70px}
+.imports-stats .imports-stat-valid {background:#eaf7ef;border-color:#d5eddf}
+.imports-stats .imports-stat-rejected {background:#fff0f1;border-color:#f4dfe1}
+.imports-stats strong {display:block;font-size:26px;line-height:1.25;color:#2457a7}
+.imports-stats .imports-stat-valid strong {color:#24734b}
+.imports-stats .imports-stat-rejected strong {color:#ae2837}
+.imports-stats span {font-size:12px;color:#53667f}
+.imports-preview-note {font-size:12px;color:#53667f;margin:8px 0}
+.imports-actions {display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+.imports-actions button,.imports-history button {font:inherit;font-size:13px;padding:10px 13px;border:1px solid transparent;border-radius:7px;background:#2457a7;color:#fff;cursor:pointer}
+.imports-actions button.imports-secondary,.imports-history button.imports-secondary {background:#fff;color:#2457a7;border-color:#aebed3}
+.imports-actions button:disabled {opacity:.45;cursor:not-allowed}
+.imports-history {padding:20px 21px}
+.imports-history .section-head {align-items:flex-start;gap:14px;margin-bottom:12px}
+.imports-history .section-head h2 {margin:0 0 10px}
+.imports-history .subline {margin:0;font-size:14px}
+.imports-table-scroll {max-width:100%;overflow-x:auto}
+.imports-table {border-collapse:collapse;width:100%;font-size:13px;text-align:left}
+.imports-table th,.imports-table td {padding:12px 11px;border-bottom:1px solid #dce3ed;white-space:nowrap;text-align:left}
+.imports-table th {background:#edf2f8;color:#182638;font-weight:600}
+.imports-history .imports-table td button.imports-secondary {padding:8px 11px}
+.imports-history #imports-events {margin-top:18px;max-height:none}
+.imports-error {color:#ae2837!important}
+@media(max-width:1150px){.imports-grid {grid-template-columns:1fr}.imports-grid>.panel {min-height:unset}.imports-tabs button{flex:0 0 auto}}
+@media(max-width:700px){.imports-grid>.panel,.imports-history {padding:15px}.imports-stats {grid-template-columns:repeat(3,minmax(0,1fr))}.imports-stats .imports-stat {padding:9px 6px}.imports-stats strong {font-size:21px}.imports-actions button {flex:1 1 auto}.imports-file{gap:6px}}
+
+/* KAN-71 – FIDELITE MAQUETTE : END */

@@ -25,9 +25,11 @@ from dashboard_routes import bp_dashboard
 app.register_blueprint(bp_dashboard)
 from kibana_routes import bp_kibana
 app.register_blueprint(bp_kibana)
+from imports_routes import bp_imports
+app.register_blueprint(bp_imports)
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 
-app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_SIZE
+# KAN-71: no global multipart size cap; legacy /api/upload keeps its 10MB check.
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_file_too_large(error):

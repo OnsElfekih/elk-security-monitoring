@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Imports · Security Logs{% endblock %}
+{% block heading %}Imports{% endblock %}
+{% block content %}
+<p class="subline imports-intro">Importer, valider et consulter des fichiers de logs de sécurité</p>
+<section class="imports-grid">
+  <article class="panel imports-selection">
+    <h2>Sélection des fichiers</h2>
+    <p class="subline">Plusieurs fichiers CSV, JSON, JSONL ou TXT</p>
+    <label class="imports-drop" for="imports-input">
+      <svg viewBox="0 0 70 64" width="62" height="56" aria-hidden="true"><path d="M23 51H14a12 12 0 0 1-1-24 22 22 0 0 1 43 2 11 11 0 0 1-2 22H47M35 56V25m-12 12 12-12 12 12" fill="none" stroke="#2457a7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <strong>Sélectionner plusieurs fichiers</strong>
+      <span>Choisir les fichiers à prévisualiser avant l'importation</span>
+      <input type="file" id="imports-input" accept=".csv,.json,.jsonl,.txt" multiple>
+    </label>
+    <div id="imports-selected" class="imports-selected" aria-live="polite">Aucun fichier sélectionné.</div>
+    <p id="imports-selection-summary" class="imports-selection-summary" hidden></p>
+  </article>
+  <article class="panel imports-validation">
+    <h2>Prévisualisation et validation</h2>
+    <p class="subline" id="imports-message" role="status">Sélectionnez des fichiers, puis lancez la prévisualisation.</p>
+    <div id="imports-tabs" class="imports-tabs" role="tablist" aria-label="Fichiers prévisualisés"></div>
+    <div id="imports-preview" class="imports-preview">Aucune prévisualisation.</div>
+    <div class="imports-stats">
+      <div class="imports-stat imports-stat-files"><strong id="stat-files">0</strong><span>Fichiers</span></div>
+      <div class="imports-stat imports-stat-valid"><strong id="stat-valid">0</strong><span>Logs valides</span></div>
+      <div class="imports-stat imports-stat-rejected"><strong id="stat-rejected">0</strong><span>Logs rejetés</span></div>
+    </div>
+    <p class="imports-preview-note">Prévisualisation limitée à un échantillon de lignes.</p>
+    <div class="imports-actions">
+      <button type="button" id="imports-reset" class="imports-secondary">Annuler</button>
+      <button type="button" id="imports-validate">Prévisualiser et valider</button>
+      <button type="button" id="imports-confirm" disabled>Confirmer l'import</button>
+    </div>
+  </article>
+</section>
+<section class="panel imports-history">
+  <div class="section-head"><div><h2>Historique des imports</h2><p class="subline">Suivi des lots, volumes indexés et accès aux fichiers sources</p></div><button type="button" id="imports-refresh" class="imports-secondary">Actualiser les statuts</button></div>
+  <div class="imports-table-scroll"><table class="imports-table"><thead><tr><th>Import ID</th><th>Fichier</th><th>Type</th><th>Logs indexés</th><th>Date d'import</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="imports-history-body"><tr><td colspan="7">Chargement...</td></tr></tbody></table></div>
+  <div id="imports-events" class="imports-preview" hidden></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/imports.js') }}" defer></script>{% endblock %}
