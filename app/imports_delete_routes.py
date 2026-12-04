@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 
 from flask import Blueprint, jsonify, request, current_app
+from dashboard_routes import invalidate_dashboard_cache
 
 from imports_routes import ROOT, EXTENSIONS, mongo_collection, es_client
 
@@ -131,6 +132,9 @@ def _execute(ids, mode):
             except Exception:
                 current_app.logger.exception("Échec de suppression %s", import_id)
                 errors.append({"import_id": import_id, "error": "Erreur de suppression : vérifier les journaux serveur", "code": 503})
+        if mode == "full":
+            invalidate_dashboard_cache()
+
         code = 200 if not errors else (207 if results else errors[0]["code"])
         return jsonify(deleted=results, errors=errors, mode=mode,
                        success_count=len(results), error_count=len(errors)), code
