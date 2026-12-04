@@ -15,6 +15,7 @@ from uuid import uuid4
 import ijson
 from elasticsearch import Elasticsearch
 from flask import Blueprint, current_app, jsonify, render_template, request
+from dashboard_routes import invalidate_dashboard_cache
 from pymongo import MongoClient, DESCENDING
 from werkzeug.utils import secure_filename
 
@@ -265,6 +266,7 @@ def confirm():
                     path.unlink(missing_ok=True)
                 collection.delete_many({"import_id": {"$in": [x["import_id"] for x in entries]}})
                 raise
+        invalidate_dashboard_cache()
         return jsonify(status="received", files=[public_result(x) for x in entries],
                        message="Fichiers reçus. Indexation Logstash en cours."), 202
     except (OSError, ValueError, Exception) as error:

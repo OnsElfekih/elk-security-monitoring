@@ -1,6 +1,12 @@
 """KAN-70: interface de surveillance des authentifications, sans modifier l'API existante."""
 import os
 from datetime import datetime
+
+import hashlib
+from functools import wraps
+import redis
+from flask import current_app
+
 from elasticsearch import Elasticsearch
 from flask import Blueprint, jsonify, render_template, request
 
@@ -28,7 +34,83 @@ def page_dashboard():
     return render_template('dashboard.html')
 
 
+
+def _kan56_test_cache(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if request.args.get("cache") == "0":
+            return view(*args, **kwargs)
+
+        key = "kan56:test:" + hashlib.sha256(
+            request.query_string
+        ).hexdigest()
+
+        client_redis = redis.Redis.from_url(
+            os.environ["REDIS_URL"],
+            decode_responses=True,
+            socket_connect_timeout=2
+        )
+
+        try:
+            value = client_redis.get(key)
+            if value is not None:
+                response = current_app.response_class(
+                    value, mimetype="application/json"
+                )
+                response.headers["X-Cache"] = "HIT"
+                return response
+        except redis.RedisError:
+            return view(*args, **kwargs)
+
+        response = current_app.make_response(
+            view(*args, **kwargs)
+        )
+
+        if response.status_code == 200:
+            try:
+                client_redis.setex(
+                    key, 15, response.get_data(as_text=True)
+                )
+            except redis.RedisError:
+                response.headers["X-Cache"] = "BYPASS"
+                return response
+
+        response.headers["X-Cache"] = "MISS"
+        return response
+
+    return wrapped
+
+
+
+def invalidate_dashboard_cache():
+    """Supprimer uniquement les clés du cache Dashboard."""
+    try:
+        client = redis.Redis.from_url(
+            os.getenv("REDIS_URL", "redis://redis:6379/0"),
+            decode_responses=True,
+            socket_connect_timeout=1,
+            socket_timeout=1
+        )
+
+        keys = list(
+            client.scan_iter(
+                match="kan56:test:*",
+                count=100
+            )
+        )
+
+        return client.delete(*keys) if keys else 0
+
+    except redis.RedisError as error:
+        current_app.logger.warning(
+            "Invalidation Redis impossible : %s",
+            error
+        )
+        return 0
+
+
 @bp_dashboard.get('/api/dashboard/summary')
+@_kan56_test_cache
 def api_dashboard_summary():
     try:
         start, end = _date_param('start'), _date_param('end')
