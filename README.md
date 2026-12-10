@@ -45,3 +45,11 @@ Les fichiers Python ont été compilés, le générateur exécuté et les format
 YAML/JSON contrôlés pendant la préparation du kit. Aucun démarrage de la
 stack Docker n'a été exécuté dans l'environnement de préparation.
 Valider les services sur le poste Ubuntu avant de terminer les cartes Jira.
+
+### Template de recherche plein texte JSON
+
+Avant la creation de l'index security-auth-json :
+
+    curl -fsS -X PUT http://localhost:19200/_index_template/security-auth-json-template -H 'Content-Type: application/json' --data-binary @config/elasticsearch/security-auth-json-template.json
+
+Le sous-champ event.original.search_words utilise l'analyseur simple pour separer les mots composes et permettre la recherche approximative.
