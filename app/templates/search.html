@@ -5,7 +5,27 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/search.css') }}">
 <p class="subline">UC02 et UC03 — La recherche et l'export utilisent les mêmes filtres.</p>
 <form id="search-form" class="search-form panel" autocomplete="off">
-  <div class="search-fields">
+
+    <input type="hidden" id="search-mode"
+           name="search_mode" value="exact">
+
+    <input type="hidden" id="search-size"
+           name="size" value="10">
+<div class="search-fields">
+    <label class="search-full-text-label" for="search-full-text">
+      Recherche plein texte
+      <input
+        id="search-full-text"
+        name="full_text"
+        type="search"
+        placeholder="Exemple : warning, warnng, warn..."
+        autocomplete="off"
+      >
+      <small class="search-help">
+        Recherche par mot, phrase ou faute de frappe.
+      </small>
+    </label>
+
     <label class="search-keyword-label" for="search-q">Recherche libre (utilisateur, message, attaque)
       <span class="search-combo" id="search-q-combo">
         <input id="search-q" name="q" type="search" role="combobox" aria-autocomplete="list"
@@ -17,9 +37,7 @@
       </span>
       <small class="search-help">Suggestions issues d'Elasticsearch. La saisie libre reste possible.</small>
     </label>
-    <label>Mode de recherche
-      <select id="search-mode" name="search_mode"><option value="exact">Exacte</option><option value="partial">Partielle</option><option value="fuzzy">Approximative</option></select>
-    </label>
+
     <label>Source
       <select id="search-source" name="source"><option value="">Toutes les sources</option><option value="network">Réseau (CSV)</option><option value="json">Authentification JSON</option><option value="txt">Authentification TXT</option></select>
     </label>
@@ -41,11 +59,11 @@
     </label>
     <label>Trier par <select id="search-sort" name="sort_by"><option value="timestamp">Date</option><option value="id">Identifiant</option></select></label>
     <label>Ordre <select id="search-order" name="order"><option value="desc">Décroissant</option><option value="asc">Croissant</option></select></label>
-    <label>Par page <select id="search-size" name="size"><option>10</option><option>20</option><option>50</option></select></label>
+
   </div>
   <div class="search-form-actions">
     <button id="search-reset" type="button" class="search-secondary">Réinitialiser</button>
-    
+
   </div>
 </form>
 <p id="search-message" class="message" role="status" aria-live="polite">Les résultats se mettent à jour automatiquement.</p>

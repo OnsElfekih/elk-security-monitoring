@@ -312,7 +312,8 @@ def save_search_history(
     source_ip,
     keyword,
     total,
-    duration_ms
+    duration_ms,
+    full_text=""
 ):
     document = {
         "searched_at": datetime.now(timezone.utc),
@@ -323,6 +324,7 @@ def save_search_history(
             "source_ip": source_ip
         },
         "keyword": keyword,
+        "full_text": full_text,
         "total": total,
         "duration_ms": round(duration_ms, 2)
     }
@@ -357,6 +359,89 @@ SEARCH_FIELDS = [
 
 ALLOWED_SIZES = [10, 20, 50]
 MAX_RESULT_WINDOW = 10000
+
+
+def build_combined_search_query(
+    attack_label="",
+    status="",
+    source_ip="",
+    keyword="",
+    search_mode="auto",
+    full_text=""
+):
+    # Recherche automatique pour l'interface.
+    automatic = search_mode == "auto"
+
+    existing_query = build_search_query(
+        attack_label=attack_label,
+        status=status,
+        source_ip=source_ip,
+        keyword="" if automatic else keyword,
+        search_mode="exact" if automatic else search_mode
+    )
+
+    must_queries = [existing_query]
+
+    # Les deux zones de texte utilisent le même moteur.
+    texts = [full_text]
+
+    if automatic:
+        texts.append(keyword)
+
+    for text in texts:
+
+        text = text.strip()
+
+        if not text:
+            continue
+
+        text_query = {
+            "bool": {
+                "should": [
+                    {
+                        "multi_match": {
+                            "query": text,
+                            "fields": SEARCH_FIELDS + ["event.original.search_words"],
+                            "type": "phrase",
+                            "lenient": True
+                        }
+                    },
+                    {
+                        "multi_match": {
+                            "query": text,
+                            "fields": SEARCH_FIELDS + ["event.original.search_words"],
+                            "type": "bool_prefix",
+                            "operator": "and",
+                            "lenient": True
+                        }
+                    },
+                    {
+                        "multi_match": {
+                            "query": text,
+                            "fields": SEARCH_FIELDS + ["event.original.search_words"],
+                            "type": "best_fields",
+                            "fuzziness": "AUTO",
+                            "fuzzy_transpositions": True,
+                            "operator": "and",
+                            "lenient": True
+                        }
+                    }
+                ],
+                "minimum_should_match": 1
+            }
+        }
+
+        must_queries.append(text_query)
+
+    if len(must_queries) == 1:
+        return existing_query
+
+    return {
+        "bool": {
+            "must": must_queries
+        }
+    }
+
 
 def build_search_query(
     attack_label="",
@@ -609,12 +694,13 @@ def get_events():
         # Construction de la requete Elasticsearch
         # ----------------------------------------------------
 
-        query = build_search_query(
+        query = build_combined_search_query(
+            full_text=request.args.get("full_text", "").strip(),
             attack_label=attack_label,
             status=status,
             source_ip=source_ip,
             keyword=keyword,
-            search_mode=search_mode
+            search_mode=search_mode if request.args.get("search_mode") else "auto"
         )
 
         # ----------------------------------------------------
@@ -697,6 +783,7 @@ def get_events():
             status=status,
             source_ip=source_ip,
             keyword=keyword,
+            full_text=request.args.get("full_text", "").strip(),
             total=total,
             duration_ms=duration_ms
         )
@@ -789,12 +876,13 @@ def export_events():
         [INDICES[source]] if source else list(INDICES.values())
     )
 
-    query = build_search_query(
+    query = build_combined_search_query(
+        full_text=request.args.get("full_text", "").strip(),
         attack_label=attack_label,
         status=status,
         source_ip=source_ip,
         keyword=keyword,
-        search_mode=search_mode
+        search_mode=search_mode if request.args.get("search_mode") else "auto"
     )
 
     if sort_by == "timestamp":
@@ -1035,6 +1123,7 @@ def get_search_history():
                 "source": document.get("source", ""),
                 "filters": document.get("filters", {}),
                 "keyword": document.get("keyword", ""),
+                "full_text": document.get("full_text", ""),
                 "total": document.get("total", 0),
                 "duration_ms": document.get("duration_ms", 0)
             })

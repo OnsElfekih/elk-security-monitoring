@@ -1,0 +1,29 @@
+{
+  "index_patterns": [
+    "security-auth-json"
+  ],
+  "priority": 100,
+  "template": {
+    "mappings": {
+      "properties": {
+        "event": {
+          "properties": {
+            "original": {
+              "type": "text",
+              "fields": {
+                "keyword": {
+                  "type": "keyword",
+                  "ignore_above": 256
+                },
+                "search_words": {
+                  "type": "text",
+                  "analyzer": "simple"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

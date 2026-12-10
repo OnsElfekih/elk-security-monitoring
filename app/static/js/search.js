@@ -203,14 +203,30 @@
   }
   function readForm() {
     const p = new URLSearchParams();
-    for (const name of ["q","search_mode","source","source_ip","attack_label","status","sort_by","order","size"]) {
-      const value = form.elements.namedItem(name)?.value?.trim() || "";
+
+    for (const name of [
+      "q",
+      "full_text",
+      "source",
+      "source_ip",
+      "attack_label",
+      "status",
+      "sort_by",
+      "order"
+    ]) {
+      const value =
+        form.elements.namedItem(name)?.value?.trim() || "";
+
       if (value) p.set(name, value);
     }
+
+    p.set("size", "10");
+
     return p;
   }
   function filtersFromHistory(h) {
     const mapping = {
+      full_text: h.full_text || "",
       q: h.keyword || "", source: h.source === "all" ? "" : (h.source || ""),
       source_ip: h.filters?.source_ip || "", attack_label: h.filters?.attack_label || "",
       status: h.filters?.status || ""
@@ -328,7 +344,7 @@
         selectTd.append(check);
         tr.append(selectTd);
         const filters = Object.entries(h.filters || {}).filter(([,v]) => v).map(([k,v]) => `${k}=${v}`).join(", ");
-        for (const v of [displayDate(h.searched_at),h.source,h.keyword || "—",filters || "—",h.total]) tr.append(cell(v));
+        for (const v of [displayDate(h.searched_at),h.source,[h.keyword, h.full_text ? `Plein texte : ${h.full_text}` : ""].filter(Boolean).join(" | ") || "—",filters || "—",h.total]) tr.append(cell(v));
         const action = document.createElement("td");
         const button = document.createElement("button");
         button.type = "button";
@@ -469,6 +485,12 @@
       scheduleSearch(control.id === "search-q" ? 500 : 120);
     });
   }
+
+  get("search-full-text").addEventListener("input", () => {
+    currentPage = 1;
+    scheduleSearch(500);
+  });
+
   qField.addEventListener("focus", () => {renderKeywordOptions(); loadKeywordOptions();});
   qField.addEventListener("input", () => {renderKeywordOptions(); scheduleKeywordOptions(); scheduleSearch(480);});
   qField.addEventListener("keydown", event => {
