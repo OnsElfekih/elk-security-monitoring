@@ -5,35 +5,6 @@
 
 {% block content %}
 <p class="subline">Exploration et visualisation des événements de sécurité</p>
-<section class="kibana-top-grid">
-    <article class="panel">
-        <h2>État du service Kibana</h2>
-        <p>État : <strong id="kibana-status">Vérification...</strong></p>
-        <p>Port configuré : 15601</p>
-        <p>Index Elasticsearch :</p>
-        <ul>
-            <li>security-network</li>
-            <li>security-auth-json</li>
-            <li>security-auth-txt</li>
-        </ul>
-        <a class="kibana-button" href="http://localhost:15601/app/discover"
-           target="_blank" rel="noopener noreferrer">Ouvrir Discover</a>
-    </article>
-    <article class="panel">
-        <h2>Visualisations disponibles</h2>
-        <ol>
-            <li>Total événements réseau</li>
-            <li>Total attaques SSH-Bruteforce</li>
-            <li>Total événements Benign</li>
-            <li>Répartition des classes d'attaque</li>
-            <li>Nombre moyen de paquets envoyés</li>
-            <li>Authentifications réussies et échouées</li>
-            <li>Attaques SSH-Bruteforce par port</li>
-            <li>Réussites et échecs par IP</li>
-        </ol>
-    </article>
-</section>
-
 <section class="panel kibana-dashboard" aria-label="Tableau de bord Kibana intégré">
 
     <div class="section-head kibana-embedded-toolbar">
