@@ -46,6 +46,269 @@ function selected(){
   setMessage("Prévisualisez les fichiers avant de confirmer.");
 }
 input.addEventListener("change",selected);
+
+input.addEventListener("click", async (event) => {
+
+    event.preventDefault();
+
+    const allowed = /\.(csv|txt|json|jsonl)$/i;
+
+    if (!window.showDirectoryPicker) {
+        setMessage("Navigateur non compatible.", true);
+        return;
+    }
+
+    try {
+
+        const root = await window.showDirectoryPicker({
+            mode: "read"
+        });
+
+        const folders = [root];
+        const chosen = new Set();
+
+        const dialog = document.createElement("dialog");
+
+        dialog.style.cssText = `
+            width: min(750px, 90vw);
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 24px;
+            background: white;
+            color: #24364b;
+        `;
+
+        dialog.innerHTML = `
+            <h2>Selection des fichiers</h2>
+            <p>Formats autorises : CSV, TXT, JSON, JSONL</p>
+
+            <button type="button" id="picker-back">
+                Dossier precedent
+            </button>
+
+            <p id="picker-path"></p>
+
+            <div id="picker-list" style="
+                max-height: 400px;
+                overflow: auto;
+                border: 1px solid #e2e8f0;
+                margin: 15px 0;
+            "></div>
+
+            <p id="picker-count">0 fichier selectionne</p>
+
+            <div style="
+                display:flex;
+                justify-content:flex-end;
+                gap:10px;
+            ">
+                <button type="button" id="picker-cancel">
+                    Annuler
+                </button>
+
+                <button type="button" id="picker-confirm" disabled>
+                    Selectionner
+                </button>
+            </div>
+        `;
+
+        document.body.appendChild(dialog);
+
+        const list = dialog.querySelector("#picker-list");
+        const confirm = dialog.querySelector("#picker-confirm");
+        const back = dialog.querySelector("#picker-back");
+        const count = dialog.querySelector("#picker-count");
+
+        function updateCount() {
+
+            count.textContent =
+                `${chosen.size} fichier(s) selectionne(s)`;
+
+            confirm.disabled = chosen.size === 0;
+        }
+
+        async function renderFolder() {
+
+            list.replaceChildren();
+            chosen.clear();
+            updateCount();
+
+            back.disabled = true;
+
+            const current = folders[folders.length - 1];
+
+            dialog.querySelector("#picker-path").textContent =
+                folders.map(folder => folder.name).join(" / ");
+
+            const entries = [];
+
+            for await (const [name, handle] of current.entries()) {
+                entries.push({name, handle});
+            }
+
+            entries.sort((a, b) => {
+
+                if (a.handle.kind !== b.handle.kind) {
+                    return a.handle.kind === "directory" ? -1 : 1;
+                }
+
+                return a.name.localeCompare(b.name);
+            });
+
+            for (const {name, handle} of entries) {
+
+                const row = document.createElement("div");
+
+                row.style.cssText = `
+                    padding: 10px;
+                    border-bottom: 1px solid #e2e8f0;
+                `;
+
+                if (handle.kind === "directory") {
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+                    button.textContent = "[Dossier] " + name;
+
+                    button.onclick = () => {
+                        folders.push(handle);
+                        renderSafely();
+                    };
+
+                    row.appendChild(button);
+
+                } else {
+
+                    const valid = allowed.test(name);
+
+                    const label = document.createElement("label");
+                    const checkbox = document.createElement("input");
+
+                    checkbox.type = "checkbox";
+                    checkbox.disabled = !valid;
+
+                    label.style.cssText = `
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        color: ${valid ? "#24364b" : "#9ca3af"};
+                        cursor: ${valid ? "pointer" : "not-allowed"};
+                    `;
+
+                    if (!valid) {
+                        row.style.background = "#f8fafc";
+                        row.style.cursor = "not-allowed";
+                        label.title = "Format non autorise";
+                    }
+
+                    checkbox.onchange = () => {
+
+                        if (!valid) return;
+
+                        if (checkbox.checked) {
+                            chosen.add(handle);
+                        } else {
+                            chosen.delete(handle);
+                        }
+
+                        updateCount();
+                    };
+
+                    label.append(
+                        checkbox,
+                        document.createTextNode(name)
+                    );
+
+                    row.appendChild(label);
+                }
+
+                list.appendChild(row);
+            }
+
+            if (entries.length === 0) {
+                list.textContent = "Dossier vide.";
+            }
+
+            back.disabled = folders.length <= 1;
+        }
+
+        async function renderSafely() {
+            try {
+                await renderFolder();
+            } catch (error) {
+                list.textContent = error.message;
+            }
+        }
+
+        back.onclick = () => {
+
+            if (folders.length > 1) {
+                folders.pop();
+                renderSafely();
+            }
+        };
+
+        dialog.querySelector("#picker-cancel").onclick = () => {
+            dialog.close();
+        };
+
+        confirm.onclick = async () => {
+
+            confirm.disabled = true;
+
+            try {
+
+                const transfer = new DataTransfer();
+
+                for (const handle of chosen) {
+
+                    const file = await handle.getFile();
+
+                    if (allowed.test(file.name)) {
+                        transfer.items.add(file);
+                    }
+                }
+
+                input.files = transfer.files;
+
+                input.dispatchEvent(
+                    new Event("change", {bubbles: true})
+                );
+
+                dialog.close();
+
+            } catch (error) {
+                setMessage(error.message, true);
+                updateCount();
+            }
+        };
+
+        dialog.addEventListener("close", () => {
+            dialog.remove();
+        }, {once: true});
+
+        dialog.showModal();
+
+        await renderSafely();
+
+    } catch (error) {
+
+        if (error.name !== "AbortError") {
+            setMessage(error.message, true);
+        }
+    }
+});
+
+
+
+
+
+
+
+
+
+
 byId("imports-reset").addEventListener("click",()=>{input.value="";selected();});
 function formData(){const data=new FormData();[...input.files].forEach(file=>data.append("files",file));return data;}
 async function send(url){const response=await fetch(url,{method:"POST",body:formData()});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`Erreur HTTP ${response.status}`);return data;}
