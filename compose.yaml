@@ -58,6 +58,28 @@ services:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       MONGO_URI: mongodb://mongo:27017/elksecurity
       REDIS_URL: redis://redis:6379/0
+
+  detection-worker:
+    build:
+      context: ./scripts/detection
+      dockerfile: Dockerfile
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      MONGO_URI: mongodb://mongo:27017/elksecurity
+    volumes:
+      - type: bind
+        source: ./models/ml
+        target: /app/models/ml
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   esdata:
   lsdata:

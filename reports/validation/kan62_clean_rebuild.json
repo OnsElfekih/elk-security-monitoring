@@ -1,0 +1,12 @@
+{
+    "checks": {
+        "v2_comparison.csv": true,
+        "v2_independent_comparison.csv": true,
+        "v2_independent_predictions.csv": true,
+        "v2_candidate.json": true,
+        "v2_final_decision.json": true,
+        "Six modeles reconstruits": true
+    },
+    "passed": 6,
+    "total": 6
+}

@@ -1,0 +1,11 @@
+{
+    "candidate_model": "one_class_svm",
+    "candidate_threshold": -0.009493596002190241,
+    "version": "v2",
+    "additional_attacks": 16,
+    "additional_fp": 1,
+    "hybrid_f1": 0.8589743589743589,
+    "independent_validation_completed": true,
+    "improvement_confirmed": false,
+    "deployment_approved": false
+}

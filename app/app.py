@@ -31,6 +31,8 @@ from imports_delete_routes import bp_imports_delete
 app.register_blueprint(bp_imports_delete)
 from search_routes import bp_search
 app.register_blueprint(bp_search)
+from alertes_routes import bp_alertes
+app.register_blueprint(bp_alertes)
 
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
 

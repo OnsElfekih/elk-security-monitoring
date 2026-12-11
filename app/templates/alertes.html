@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Alertes et ML · Security Logs{% endblock %}
+{% block heading %}Alertes et anomalies ML{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/alertes.css') }}">
+<p class="subline">UC05 à UC07 — Détection, consultation et suivi des incidents de sécurité.</p>
+
+<section class="alerts-overview" aria-label="État des composants">
+  <article class="panel alerts-summary">
+    <div class="alerts-summary-top"><span>Règles SSH</span><span class="alerts-tag alerts-tag-ready">Validées</span></div>
+    <strong>R01 et R02</strong>
+    <small>Implémentées et testées dans KAN-59 · 22 tests réussis</small>
+  </article>
+  <article class="panel alerts-summary">
+    <div class="alerts-summary-top"><span>Gestion des alertes</span><span class="alerts-tag alerts-tag-pending">KAN-61</span></div>
+    <strong id="alerts-component-state">Non connectée</strong>
+    <small>Consultation, acquittement et résolution des alertes</small>
+  </article>
+  <article class="panel alerts-summary">
+    <div class="alerts-summary-top"><span>Machine Learning</span><span class="alerts-tag alerts-tag-pending">KAN-60</span></div>
+    <strong id="ml-component-state">Non entraîné</strong>
+    <small>One-Class SVM V2 · Détection des anomalies SSH</small>
+  </article>
+</section>
+
+<div class="alerts-tabs" role="tablist" aria-label="Modules de détection">
+  <button id="alerts-tab-list" class="alerts-tab active" type="button" role="tab"
+    aria-controls="alerts-view-list" aria-selected="true">Alertes de sécurité</button>
+  <button id="alerts-tab-ml" class="alerts-tab" type="button" role="tab"
+    aria-controls="alerts-view-ml" aria-selected="false">Machine Learning</button>
+</div>
+
+<section id="alerts-view-list" class="alerts-view" role="tabpanel" aria-labelledby="alerts-tab-list">
+  <form id="alerts-filters" class="panel alerts-filters" autocomplete="off">
+    <label>État
+      <select id="alerts-status" name="status">
+        <option value="">Tous les états</option>
+        <option value="open">Ouverte</option>
+        <option value="acknowledged">Acquittée</option>
+        <option value="resolved">Résolue</option>
+      </select>
+    </label>
+    <label>Type de détection
+      <select id="alerts-rule" name="rule">
+        <option value="">Tous les types</option>
+        <option value="R01">Brute force SSH · R01</option>
+        <option value="R02">Password spraying · R02</option>
+        <option value="ML">Anomalie ML</option>
+      </select>
+    </label>
+    <label>Source
+      <select id="alerts-source" name="source">
+        <option value="">Toutes les sources</option>
+        <option value="json">Authentification JSON</option>
+        <option value="txt">Authentification TXT</option>
+      </select>
+    </label>
+    <label>IP source
+      <input id="alerts-ip" name="source_ip" placeholder="Ex. 192.0.2.10" inputmode="text">
+    </label>
+    <label>Début (UTC)
+      <input id="alerts-start" type="datetime-local" name="start">
+    </label>
+    <label>Fin (UTC)
+      <input id="alerts-end" type="datetime-local" name="end">
+    </label>
+    <div class="alerts-filter-buttons">
+      <button class="alerts-primary" type="submit">Actualiser</button>
+      <button class="alerts-secondary" id="alerts-reset" type="button">Effacer les filtres</button>
+    </div>
+  </form>
+
+  <p class="alerts-message" id="alerts-message" role="status" aria-live="polite">Vérification du service d'alertes...</p>
+
+  <div class="alerts-content">
+    <section class="panel alerts-list-panel" aria-label="Liste des alertes">
+      <div class="alerts-panel-head"><h2>Liste des alertes</h2><span id="alerts-count">Non disponible</span></div>
+      <div id="alerts-list" class="alerts-list" aria-live="polite">
+        <div class="alerts-empty"><strong>Aucune liste disponible</strong><p>Chargement des alertes enregistrées dans MongoDB.</p></div>
+      </div>
+    </section>
+
+    <section class="panel alerts-detail-panel" aria-label="Détail et traitement de l'alerte">
+      <div class="alerts-panel-head"><h2>Détail de l'alerte</h2><span id="alerts-detail-state">Aucune sélection</span></div>
+      <div id="alerts-detail-content" class="alerts-detail-placeholder">
+        <strong>Sélectionnez une alerte</strong>
+        <p>Les informations d'origine, la fenêtre UTC, la règle et les événements associés seront affichés ici.</p>
+      </div>
+      <label for="alerts-comment" class="alerts-comment-label">Commentaire de traitement</label>
+      <textarea id="alerts-comment" rows="3" maxlength="1000" disabled placeholder="Saisir un commentaire de traitement"></textarea>
+      <div class="alerts-detail-actions">
+        <button type="button" id="alerts-add-comment"
+          class="alerts-secondary" disabled>Ajouter un commentaire</button>
+        <button type="button" id="alerts-acknowledge" class="alerts-secondary" disabled>Acquitter</button>
+        <button type="button" id="alerts-resolve" class="alerts-primary" disabled>Résoudre</button>
+      </div>
+      <p class="alerts-help">Acquittez une alerte avant de la résoudre. Les commentaires sont conservés.</p>
+    </section>
+  </div>
+</section>
+
+<section id="alerts-view-ml" class="alerts-view" role="tabpanel" aria-labelledby="alerts-tab-ml" hidden>
+  <div class="alerts-ml-grid">
+    <article class="panel">
+      <div class="alerts-panel-head"><h2>Modèle de détection</h2><span class="alerts-tag alerts-tag-pending">KAN-60</span></div>
+      <dl class="alerts-definition">
+        <div><dt>Algorithme</dt><dd id="ml-algorithm">One-Class SVM</dd></div>
+        <div><dt>État du modèle</dt><dd id="ml-state">Non entraîné</dd></div>
+        <div><dt>Version</dt><dd id="ml-version">Non disponible</dd></div>
+        <div><dt>Dernier entraînement</dt><dd id="ml-trained-at">Non disponible</dd></div>
+        <div><dt>Seuil de détection</dt><dd id="ml-threshold">Non disponible</dd></div>
+        <div><dt>Dernière détection</dt><dd id="ml-last-detection">Non disponible</dd></div>
+        <div><dt>Détection automatique</dt><dd id="ml-worker">Non disponible</dd></div>
+        <div><dt>Nombre d'anomalies enregistrées</dt><dd id="ml-anomalies">Non calculé</dd></div>
+      </dl>
+      <p id="ml-message" class="alerts-message" role="status" aria-live="polite">Vérification du statut du modèle...</p>
+    </article>
+    <article class="panel">
+      <h2>Principe d'analyse</h2>
+      <p>One-Class SVM V2 détecte les comportements atypiques à partir de sept variables calculées sur des fenêtres de cinq minutes.</p>
+      <p>Le modèle est entraîné sur 1 005 observations normales. Ses prédictions complètent les règles métier R01 et R02.</p>
+      <p class="alerts-help">Le score du modèle ne doit pas être présenté comme une probabilité d'attaque.</p>
+      <a class="alerts-link" href="/recherche">Consulter les événements dans Recherche</a>
+    </article>
+  </div>
+</section>
+
+<section class="panel alerts-rules-panel" aria-label="Règles disponibles">
+  <div class="alerts-panel-head"><h2>Règles déjà validées</h2><span>EPIC 6 · KAN-58 / KAN-59</span></div>
+  <div class="alerts-rule-grid">
+    <div><strong>R01 · Brute force SSH</strong><p>Au moins 5 échecs SSH pour une même IP et un même compte en 120 secondes.</p></div>
+    <div><strong>R02 · Password spraying</strong><p>Au moins 5 comptes distincts visés par la même IP en 300 secondes.</p></div>
+  </div>
+  <p class="alerts-help">Les règles et le Machine Learning génèrent des alertes enregistrées dans MongoDB.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/alertes.js') }}" defer></script>
+{% endblock %}

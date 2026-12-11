@@ -1,0 +1,25 @@
+{
+    "restart_at": "2026-12-11T10:01:14+00:00",
+    "last_detection_at": "2026-12-11T10:01:31.897000+00:00",
+    "checks": {
+        "Worker actif": true,
+        "Mode periodique": true,
+        "Cycle termine apres redemarrage": true,
+        "Modele One-Class SVM V2 recharge": true,
+        "Aucune nouvelle insertion": true,
+        "43 alertes existantes": true,
+        "Nombre total conserve": true,
+        "Identifiants conserves": true,
+        "Aucun doublon": true,
+        "Conservation status": true,
+        "Conservation comments": true,
+        "Conservation created_at": true,
+        "Conservation acknowledged_at": true,
+        "Conservation resolved_at": true,
+        "Conservation features": true,
+        "Conservation event_ids": true,
+        "Repartition des statuts conservee": true
+    },
+    "passed": 17,
+    "total": 17
+}
