@@ -17,6 +17,11 @@ tags:
   - name: Events
     description: Consultation des événements de sécurité
 
+  - name: Alerts
+    description: Consultation et traitement des alertes
+  - name: Machine Learning
+    description: Supervision de la detection automatique
+
 paths:
   /health:
     get:
@@ -417,6 +422,211 @@ paths:
                     type: string
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+
+  /api/alerts:
+    get:
+      tags: [Alerts]
+      summary: Consulter et filtrer les alertes
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, acknowledged, resolved]
+        - name: rule
+          in: query
+          schema:
+            type: string
+            enum: [R01, R02, ML]
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [json, txt]
+        - name: source_ip
+          in: query
+          schema:
+            type: string
+        - name: start
+          in: query
+          description: Date de debut avec fuseau horaire
+          schema:
+            type: string
+            format: date-time
+        - name: end
+          in: query
+          description: Date de fin avec fuseau horaire
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
+      responses:
+        '200':
+          description: Liste des alertes MongoDB
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available:
+                    type: boolean
+                  total:
+                    type: integer
+                  returned:
+                    type: integer
+                  limit:
+                    type: integer
+                  message:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          description: Filtre, periode ou limite invalide
+        '503':
+          description: MongoDB indisponible
+
+  /api/ml/status:
+    get:
+      tags: [Machine Learning]
+      summary: Consulter le modele ML et le statut du worker
+      responses:
+        '200':
+          description: Etat ML disponible ou aucune detection enregistree
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available:
+                    type: boolean
+                  algorithm:
+                    type: string
+                    example: One-Class SVM
+                  trained:
+                    type: boolean
+                  model_version:
+                    type: string
+                    nullable: true
+                    example: v2
+                  threshold:
+                    type: number
+                    example: -0.009493596002190241
+                  last_training:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  last_detection_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  anomaly_count:
+                    type: integer
+                    nullable: true
+                  worker_active:
+                    type: boolean
+                  worker_status:
+                    type: string
+                  worker_mode:
+                    type: string
+                  interval_seconds:
+                    type: integer
+                    example: 120
+                  last_attempt_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  summary:
+                    type: object
+                    additionalProperties: true
+                  message:
+                    type: string
+        '503':
+          description: MongoDB indisponible
+
+  /api/alerts/{alert_id}/acknowledge:
+    post:
+      tags: [Alerts]
+      summary: Acquitter une alerte
+      description: Transition open vers acknowledged
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Alerte acquittee
+        '404':
+          description: Alerte introuvable
+        '409':
+          description: Transition de statut non autorisee
+        '503':
+          description: MongoDB indisponible
+
+  /api/alerts/{alert_id}/resolve:
+    post:
+      tags: [Alerts]
+      summary: Resoudre une alerte
+      description: Transition acknowledged vers resolved
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Alerte resolue
+        '404':
+          description: Alerte introuvable
+        '409':
+          description: Transition de statut non autorisee
+        '503':
+          description: MongoDB indisponible
+
+  /api/alerts/{alert_id}/comments:
+    post:
+      tags: [Alerts]
+      summary: Ajouter un commentaire
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment]
+              properties:
+                comment:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                  example: Anomalie examinee
+      responses:
+        '200':
+          description: Commentaire enregistre
+        '400':
+          description: Corps JSON ou commentaire invalide
+        '404':
+          description: Alerte introuvable
+        '503':
+          description: MongoDB indisponible
 
 components:
   schemas:

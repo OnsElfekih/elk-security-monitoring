@@ -1,0 +1,9 @@
+{
+    "candidate_model": "one_class_svm",
+    "candidate_threshold": -0.009493596002190241,
+    "hybrid_f1": 0.8974358974358975,
+    "additional_attacks": 6,
+    "improvement_on_calibration": true,
+    "independent_validation": false,
+    "deployment_approved": false
+}

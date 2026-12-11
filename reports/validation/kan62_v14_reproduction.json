@@ -1,0 +1,17 @@
+{
+    "checks": {
+        "data/processed/ml/train_v2.csv": true,
+        "data/processed/ml/v2_independent_events.csv": true,
+        "reports/ml/v2_comparison.csv": true,
+        "reports/ml/v2_independent_comparison.csv": true,
+        "reports/ml/v2_independent_predictions.csv": true,
+        "Algorithme conserve": true,
+        "Parametres conserves": true,
+        "Features conservees": true,
+        "Seuil reproduit": true,
+        "v2_candidate.json": true,
+        "v2_final_decision.json": true
+    },
+    "passed": 11,
+    "total": 11
+}

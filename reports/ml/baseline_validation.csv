@@ -1,0 +1,2 @@
+accuracy,precision,recall,f1_score,TN,FP,FN,TP,roc_auc,average_precision
+1.0,1.0,1.0,1.0,312,0,0,8,1.0,1.0

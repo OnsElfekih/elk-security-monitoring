@@ -1,0 +1,103 @@
+/* Interface Alertes et ML : mêmes couleurs et composants que le reste du projet. */
+.alerts-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.alerts-summary{min-height:142px;display:flex;flex-direction:column;gap:12px}
+.alerts-summary-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#53667f;font-size:13px}
+.alerts-summary strong{font-size:24px;line-height:1.2;color:#182638}
+.alerts-summary small{font-size:12px;color:#53667f;line-height:1.5}
+.alerts-tag{display:inline-block;font-size:11px;border-radius:20px;padding:5px 9px;white-space:nowrap;font-weight:600}
+.alerts-tag-ready{background:#e4f3ea;color:#17643f}
+.alerts-tag-pending{background:#edf3fc;color:#2457a7}
+.alerts-tabs{display:flex;gap:8px;margin:0 0 17px;border-bottom:1px solid #dce3ed}
+.alerts-tab{border:0;background:transparent;font:inherit;padding:12px 19px;cursor:pointer;color:#53667f;border-bottom:3px solid transparent}
+.alerts-tab.active{border-color:#2457a7;color:#17365d;font-weight:700}
+.alerts-tab:focus-visible,.alerts-primary:focus-visible,.alerts-secondary:focus-visible,.alerts-link:focus-visible{outline:2px solid #2457a7;outline-offset:2px}
+.alerts-view[hidden]{display:none}
+.alerts-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px}
+.alerts-filters label{display:flex;flex-direction:column;gap:6px;color:#53667f;font-size:13px;min-width:0}
+.alerts-filters input,.alerts-filters select,.alerts-comment-label+textarea{width:100%;min-width:0;border:1px solid #d3ddea;border-radius:7px;padding:10px 11px;font:inherit;color:#182638;background:white}
+.alerts-filters input:focus,.alerts-filters select:focus,.alerts-detail-panel textarea:focus{outline:2px solid #2457a7;outline-offset:1px}
+.alerts-filter-buttons{display:flex;gap:10px;align-items:end;grid-column:1/-1}
+.alerts-primary,.alerts-secondary{border:0;border-radius:8px;padding:11px 17px;font:inherit;font-size:13px;cursor:pointer}
+.alerts-primary{background:#2457a7;color:white}.alerts-primary:hover:not(:disabled){background:#17365d}
+.alerts-secondary{background:#edf3fc;color:#2457a7}.alerts-secondary:hover:not(:disabled){background:#ddeafa}
+.alerts-primary:disabled,.alerts-secondary:disabled{opacity:.55;cursor:not-allowed}
+.alerts-message{font-size:13px;line-height:1.5;color:#53667f;margin:15px 0;min-height:20px}.alerts-message.error{color:#ae2837}
+.alerts-content{display:grid;grid-template-columns:minmax(300px,.86fr) minmax(0,1.14fr);gap:18px;align-items:start;margin-bottom:22px}
+.alerts-list-panel,.alerts-detail-panel{min-width:0;min-height:390px}
+.alerts-panel-head{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-bottom:22px}
+.alerts-panel-head h2,.alerts-ml-grid h2,.alerts-rules-panel h2{font-size:18px;margin:0;color:#182638}
+.alerts-panel-head>span{font-size:12px;color:#53667f;text-align:right}
+.alerts-empty{border:1px dashed #bdcbdc;background:#f8fafc;border-radius:10px;padding:35px 23px;text-align:center;color:#53667f}
+.alerts-empty strong{color:#182638;display:block;margin-bottom:12px}
+.alerts-empty p{font-size:13px;line-height:1.65;margin:0}
+.alerts-list{display:grid;gap:10px;max-height:540px;overflow-y:auto}
+.alerts-list-item{background:#f8fafc;border:1px solid #dce3ed;border-radius:9px;padding:15px;text-align:left;cursor:pointer;width:100%;font:inherit;color:#182638}
+.alerts-list-item:hover,.alerts-list-item.is-selected{border-color:#2457a7;background:#eff5fd}
+.alerts-item-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:8px}
+.alerts-item-head span{color:#53667f;font-size:12px}.alerts-list-item p{font-size:12px;margin:0;color:#53667f}
+.alerts-detail-placeholder{border:1px dashed #bdcbdc;border-radius:9px;padding:22px;color:#53667f;min-height:150px;line-height:1.55}
+.alerts-detail-placeholder strong{color:#182638}.alerts-detail-placeholder p{font-size:13px;margin-bottom:0}
+.alerts-definition{margin:0}.alerts-definition>div{display:grid;grid-template-columns:minmax(145px,.85fr) 1.15fr;padding:13px 0;border-bottom:1px solid #e7ecf4;gap:12px}
+.alerts-definition dt{color:#53667f;font-size:13px}.alerts-definition dd{margin:0;font-size:13px;overflow-wrap:anywhere}
+.alerts-comment-label{display:block;font-size:13px;color:#53667f;margin:18px 0 7px}
+.alerts-detail-panel textarea:disabled{background:#f6f8fb;color:#77869b;cursor:not-allowed}
+.alerts-detail-actions{display:flex;justify-content:flex-end;gap:10px;margin:14px 0}
+.alerts-help{color:#53667f;font-size:12px;line-height:1.6;margin-bottom:0}
+.alerts-ml-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px}.alerts-ml-grid article{min-width:0}
+.alerts-ml-grid p{font-size:13px;line-height:1.7;color:#53667f}
+.alerts-link{display:inline-block;margin-top:14px;text-decoration:none;border-radius:8px;padding:11px 16px;background:#edf3fc;color:#2457a7;font-size:13px;font-weight:600}
+.alerts-rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.alerts-rule-grid>div{padding:15px;border:1px solid #e1e6ee;background:#f8fafc;border-radius:8px}
+.alerts-rule-grid strong{font-size:13px}.alerts-rule-grid p{font-size:13px;color:#53667f;line-height:1.5;margin:9px 0 0}
+@media(max-width:1100px){.alerts-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.alerts-content,.alerts-ml-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.alerts-overview,.alerts-filters,.alerts-rule-grid{grid-template-columns:1fr}.alerts-filter-buttons{flex-wrap:wrap}.alerts-filter-buttons button{flex:1}.alerts-tabs{overflow-x:auto}.alerts-tab{white-space:nowrap}.alerts-detail-actions{justify-content:flex-start}}
+
+/* KAN-61 : suivi des alertes */
+
+.alerts-comments-history {
+    margin-top: 20px;
+}
+
+.alerts-comments-history h3 {
+    font-size: 15px;
+    color: #182638;
+    margin-bottom: 12px;
+}
+
+.alerts-comments-history article {
+    border: 1px solid #dce3ed;
+    border-radius: 8px;
+    background: #f8fafc;
+    padding: 12px;
+    margin-bottom: 8px;
+}
+
+.alerts-comments-history small {
+    font-size: 11px;
+    color: #53667f;
+}
+
+.alerts-comments-history p {
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #182638;
+    margin: 7px 0;
+}
+
+.alerts-detail-actions {
+    flex-wrap: wrap;
+}
+
+.alerts-item-head strong {
+    overflow-wrap: anywhere;
+}
+
+.alerts-item-head span {
+    flex-shrink: 0;
+}
+
+#alerts-comment {
+    box-sizing: border-box;
+    resize: vertical;
+}

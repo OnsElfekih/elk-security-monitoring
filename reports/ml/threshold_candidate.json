@@ -1,0 +1,10 @@
+{
+    "original_threshold": 0.7801858474107024,
+    "candidate_threshold": 0.7659984397616147,
+    "calibration_dataset": "challenge",
+    "max_hybrid_fp": 3,
+    "hybrid_f1": 0.821917808219178,
+    "hybrid_recall": 0.75,
+    "additional_attacks": 1,
+    "independent_validation": false
+}

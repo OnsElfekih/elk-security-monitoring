@@ -1,0 +1,2 @@
+model,version,observations,repetitions,prediction_median_ms,prediction_p95_ms,ram_before_mb,ram_loaded_mb,ram_current_mb,ram_peak_mb
+one_class_svm,v2,240,30,2.0349704999489404,2.266319199952704,71.0,142.3984375,146.2734375,146.09765625
