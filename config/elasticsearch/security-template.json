@@ -28,6 +28,12 @@
         "import_id": {
           "type": "keyword"
         },
+        "source_file": {
+          "type": "keyword"
+        },
+        "status": {
+          "type": "keyword"
+        },
         "event_type": {
           "type": "keyword"
         },

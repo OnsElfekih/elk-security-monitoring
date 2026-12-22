@@ -8,15 +8,15 @@ Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiair
 |---|---|---|---|---|---|
 | C · Imports | CSV, JSON, TXT (JSONL en plus) | [routes d'import](../app/imports_routes.py), [pipelines](../config/logstash) | Observé : six imports indexés ; historique [KAN-62](preuves/KAN-62_validation_finale.md) | Validé partiellement | E12.4, E14.1 |
 | C · Imports | Drag-and-drop | [interface](../app/templates/imports.html), [JS](../app/static/js/imports.js) : sélection, aucun gestionnaire `drop` | Non testé en navigateur ; code absent | Absent | E12.2 |
-| C · Imports | Taille configurable | [ancien upload](../app/app.py) : 10 Mio codés en dur ; [nouvel import](../app/imports_routes.py) sans plafond global | Analyse code ; pas de test de limite | Partiel | E8.4, E12.2 |
+| C · Imports | Taille configurable — **exception utilisateur : aucune limite applicative** | [ancien upload](../app/app.py) : plafond de 10 Mio retiré ; [nouvel import](../app/imports_routes.py) sans plafond global | Tests >10 Mio : ancien endpoint 400 (structure invalide), prévisualisation 200/`accepted=false`, aucun 413 ; contraintes mémoire/disque à mesurer | Dérogation demandée, non conforme à l'exigence professeur d'origine | E14.2 |
 | C · Imports | Barre de progression | [JS imports](../app/static/js/imports.js) : messages d'état, pas de progression mesurée | Analyse code | Absent | E12.2 |
 | C · Imports | Validation de structure | [validation](../app/imports_routes.py) CSV/JSON/TXT, lot rejeté si ligne invalide | Historique [KAN-47](preuves/KAN-47_validation.md) ; non rejoué | Présent à revérifier | E12.2, E14.1 |
 | C · Imports | Aperçu de dix lignes | [échantillon](../app/imports_routes.py) plafonné à cinq | Analyse code | Partiel | E12.2 |
 | C · Imports | Ingestion automatique Logstash | [CSV](../config/logstash/network.conf), [JSON](../config/logstash/auth-json.conf), [TXT](../config/logstash/auth-txt.conf) | Observé : six imports et documents associés indexés | Validé partiellement | E12.4 |
 | C · Imports | Suivi du résultat d'ingestion | [statut](../app/imports_routes.py) calcule `indexed` via `import_id.keyword` ; erreurs détaillées limitées | Observé : six états `indexed` | Partiel | E12.4 |
 | C · Imports | Métadonnées MongoDB | `file_imports` dans [routes](../app/imports_routes.py) | Observé : six documents, index `_id_` seul | Validé partiellement | E9.1 |
-| C · Elasticsearch | Templates et mappings | [templates](../config/elasticsearch) ; `security-events-template` non enregistré ; mappings existants dynamiques | Observé : GET template 404 ; champs `.keyword` vérifiés | Partiel | E8.3, E12.4 |
-| C · Logstash | Au moins deux pipelines distincts | Trois fichiers dans [config/logstash](../config/logstash) ; index réseau/auth JSON/auth TXT | Observé : trois index alimentés ; pas de test de panne par pipeline | Présent à revérifier | E12.4, E14.1 |
+| C · Elasticsearch | Templates et mappings | [templates](../config/elasticsearch) et [installation](../scripts/install_elasticsearch_templates.sh) ; mappings existants conservés | Trois templates PUT acquittés, simulations réseau/JSON/événements `replicas=0` ; quatre index existants inchangés | Présent à revérifier sur nouveaux index | E12.4 |
+| C · Logstash | Au moins deux pipelines distincts | [pipelines.yml](../config/logstash/pipelines.yml) définit réseau, auth JSON et auth TXT avec un worker chacun ; sincedb conservés | API Logstash : trois IDs après redémarrage (voir [EPIC 8](preuves/EPIC8_validation.md)) ; test de panne isolée reporté | Présent, isolation à approfondir | E12.4, E14.1 |
 | C · Kibana | Trois visualisations minimum | [export](../kibana/exports/KAN-55_security_monitoring.ndjson) | Observé API : neuf objets Lens ; rendu non revérifié | Présent à revérifier | E12.5 |
 | C · Kibana | Dashboard exportable | [export NDJSON](../kibana/exports/KAN-55_security_monitoring.ndjson) | Observé API : un dashboard ; réimport non testé actuellement | Présent à revérifier | E12.5 |
 | C · Dashboard | Total des logs | [dashboard](../app/templates/dashboard.html) affiche total des authentifications, pas tous les logs | Observé API : 6 599 auth contre 509 706 documents projet | Partiel | E12.1 |
@@ -29,8 +29,8 @@ Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiair
 | C · Recherche | Pagination de 50 | [API](../app/app.py) accepte 10/20/50, défaut 10 ; limite `max_result_window` 10 000 | Analyse code | Partiel | E12.3 |
 | C · Recherche | Tri, détails, export CSV | [API](../app/app.py), [UI](../app/templates/search.html) | Historique [EPIC3](preuves/EPIC3_recherche_avancee_validation.md) ; non rejoué | Présent à revérifier | E12.3, E14.1 |
 | C · UI | Interface responsive | [CSS recherche](../app/static/css/search.css), autres CSS | Media queries présentes ; rendu mobile non contrôlé actuellement | Présent à revérifier | E12.5 |
-| C · Déploiement | Docker Compose et healthchecks | [compose](../compose.yaml) : sept services, healthcheck ES seulement | Observé : sept conteneurs `Up`, ES `healthy` | Partiel | E8.4 |
-| C · Déploiement | Variables d'environnement | [compose](../compose.yaml), [exemple](../.env.example) ; certaines tailles/paramètres codés en dur | Analyse code | Partiel | E8.4, E12.2 |
+| C · Déploiement | Docker Compose et healthchecks | [compose](../compose.yaml) : sept services et sept healthchecks | Observé après application : sept `healthy`, données conservées | Présent, validé dans EPIC 8 | E14.1 |
+| C · Déploiement | Variables d'environnement | [compose](../compose.yaml), [exemple](../.env.example) : ports, heaps, intervalle worker ; secrets absents dans le labo local | `docker compose config --quiet` PASS ; authentification et gestion des secrets reportées à E13.1 | Partiel | E13.1, E14.1 |
 | S · Sécurité | Échecs de connexion par IP | [API KPI](../app/dashboard_routes.py), [dashboard](../app/templates/dashboard.html) | Observé : 1 770 échecs, classement IP | Présent à revérifier | E12.1, E14.1 |
 | S · Sécurité | Géolocalisation suspecte | Aucun enrichissement `geoip` dans [pipelines](../config/logstash) | Analyse code | Absent | E13.3 |
 | S · Sécurité | Taux de réussite des authentifications | [API KPI](../app/dashboard_routes.py) fournit réussites/total, mais UI affiche taux d'échec | Observé : 4 829 réussites / 6 599 | Partiel | E13.3 |
@@ -62,7 +62,7 @@ Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiair
 
 ## Écarts transversaux à suivre
 
-- Le template `security-events*` sur disque n'est pas enregistré ; `security-auth-json-template` l'est. Les index existants ont des champs `text` avec `.keyword` ; installer un nouveau template n'est **pas** une migration des mappings existants. Voir E8.3.
-- Le worker charge One-Class SVM V2 alors que [la décision archivée](../reports/ml/v2_final_decision.json) indique `deployment_approved: false`. Résoudre la contradiction avant de qualifier le choix ML de validé (E13.6).
+- Les trois templates métier sont enregistrés, dont `security-events*`. Les index existants ont des champs `text` avec `.keyword` ; installer un nouveau template n'est **pas** une migration des mappings existants. Voir E8.3 et E8.4.
+- Le worker charge One-Class SVM V2 dans le prototype, alors que [la décision archivée](../reports/ml/v2_final_decision.json) indique `deployment_approved: false` pour la production. [La clarification](ML_DEPLOYMENT_DECISION.md) interdit d'assimiler ces deux statuts ; la qualification du choix ML reste en E13.6.
 - Les quatre fichiers locaux modifiés doivent être évalués séparément : imports E8.1, alertes E8.2. Aucun des deux lots ne doit être écrasé par le présent suivi.
 - Toute conformité future doit citer le test réellement exécuté, sa date, son environnement et son résultat. Les états initiaux sont des références variables, pas des quotas fixes.

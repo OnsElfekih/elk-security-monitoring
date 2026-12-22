@@ -42,3 +42,5 @@ Préserver les modifications locales initiales dans `app/static/js/imports.js`, 
 ## Qualité et livraison
 
 Respecter l'architecture existante, le design actuel et les composants réutilisables. Mettre à jour le contrat OpenAPI et la documentation avec les fonctions réellement livrées. Dimensionner Kafka KRaft pour 15 Gio de RAM et environ 33–34 Gio libres au constat initial ; mesurer la latence de bout en bout avant de prétendre atteindre moins d'une seconde. Conserver des preuves de tests reproductibles et distinguer observations actuelles, preuves historiques et non-testé.
+
+Décision explicite de l'utilisateur : **ne pas imposer de limite de taille aux fichiers importés**. Cette exception prévaut sur l'exigence initiale de taille configurable ; conserver les contrôles de format et de structure, et documenter les contraintes pratiques mémoire/disque.

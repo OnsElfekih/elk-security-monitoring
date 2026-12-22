@@ -34,16 +34,12 @@ app.register_blueprint(bp_search)
 from alertes_routes import bp_alertes
 app.register_blueprint(bp_alertes)
 
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024
-
-# KAN-71: no global multipart size cap; legacy /api/upload keeps its 10MB check.
+# No application-level file size limit: the user explicitly requested this.
+# Large uploads still depend on available memory, disk and upstream limits.
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_file_too_large(error):
-    return jsonify({
-        "error": "Fichier trop volumineux",
-        "max_size_mb": 10
-    }), 413
+    return jsonify({"error": "Requête trop volumineuse pour le serveur"}), 413
 
 UPLOAD_DIR = Path("/data/inbox")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -158,12 +154,6 @@ def upload_file():
 
     if file_size == 0:
         return jsonify({"error": "Fichier vide"}), 400
-
-    if file_size > MAX_UPLOAD_SIZE:
-        return jsonify({
-            "error": "Fichier trop volumineux",
-            "max_size_mb": 10
-        }), 413
 
     subdirectories = {
         "csv": "network",

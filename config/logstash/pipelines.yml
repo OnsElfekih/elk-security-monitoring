@@ -1,0 +1,11 @@
+- pipeline.id: network
+  path.config: /usr/share/logstash/pipeline/network.conf
+  pipeline.workers: 1
+
+- pipeline.id: auth-json
+  path.config: /usr/share/logstash/pipeline/auth-json.conf
+  pipeline.workers: 1
+
+- pipeline.id: auth-txt
+  path.config: /usr/share/logstash/pipeline/auth-txt.conf
+  pipeline.workers: 1

@@ -4,26 +4,6 @@
 
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/alertes.css') }}">
-<p class="subline">UC05 à UC07 — Détection, consultation et suivi des incidents de sécurité.</p>
-
-<section class="alerts-overview" aria-label="État des composants">
-  <article class="panel alerts-summary">
-    <div class="alerts-summary-top"><span>Règles SSH</span><span class="alerts-tag alerts-tag-ready">Validées</span></div>
-    <strong>R01 et R02</strong>
-    <small>Implémentées et testées dans KAN-59 · 22 tests réussis</small>
-  </article>
-  <article class="panel alerts-summary">
-    <div class="alerts-summary-top"><span>Gestion des alertes</span><span class="alerts-tag alerts-tag-pending">KAN-61</span></div>
-    <strong id="alerts-component-state">Non connectée</strong>
-    <small>Consultation, acquittement et résolution des alertes</small>
-  </article>
-  <article class="panel alerts-summary">
-    <div class="alerts-summary-top"><span>Machine Learning</span><span class="alerts-tag alerts-tag-pending">KAN-60</span></div>
-    <strong id="ml-component-state">Non entraîné</strong>
-    <small>One-Class SVM V2 · Détection des anomalies SSH</small>
-  </article>
-</section>
-
 <div class="alerts-tabs" role="tablist" aria-label="Modules de détection">
   <button id="alerts-tab-list" class="alerts-tab active" type="button" role="tab"
     aria-controls="alerts-view-list" aria-selected="true">Alertes de sécurité</button>

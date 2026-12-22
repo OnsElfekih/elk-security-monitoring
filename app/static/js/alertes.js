@@ -362,7 +362,6 @@
         );
       }
 
-      el('alerts-component-state').textContent = 'Connectée';
 
       el('alerts-count').textContent =
         `${data.items.length} / ${data.total} alerte(s)`;
@@ -382,8 +381,6 @@
 
       renderItems([]);
 
-      el('alerts-component-state').textContent =
-        'Non connectée';
 
       el('alerts-count').textContent = 'Non disponible';
 
@@ -475,7 +472,6 @@
       el('ml-algorithm').textContent =
         data.algorithm || 'Non disponible';
 
-      el('ml-component-state').textContent = state;
       el('ml-state').textContent = state;
 
       el('ml-version').textContent =

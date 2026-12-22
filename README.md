@@ -36,7 +36,7 @@ Attendre qu'Elasticsearch soit healthy. Les commandes HTTP ci-dessous
 utilisent les ports par défaut du fichier .env.
 
     curl -fsS http://localhost:19200
-    curl -fsS -X PUT http://localhost:19200/_index_template/security-events-template       -H 'Content-Type: application/json'       --data-binary @config/elasticsearch/security-template.json
+    bash scripts/install_elasticsearch_templates.sh
     docker compose up -d logstash kibana
     python3 scripts/generate_sample.py
     curl -fsS http://localhost:5800/health
@@ -64,17 +64,41 @@ docs/preuves et reports/validation.
 
 ### Template de recherche plein texte JSON
 
-Avant la creation de l'index security-auth-json :
+Avant de créer de nouveaux index métier, lancer le script idempotent ci-dessus.
+Il installe un template par défaut pour `security-*` (priorité 50), ainsi que
+les templates plus spécifiques `security-events*` et `security-auth-json`
+(priorité 100). Tous configurent zéro réplique pour un cluster mono-nœud.
+Le template JSON conserve le sous-champ `event.original.search_words`.
 
-    curl -fsS -X PUT http://localhost:19200/_index_template/security-auth-json-template -H 'Content-Type: application/json' --data-binary @config/elasticsearch/security-auth-json-template.json
+**Important :** ces templates ne modifient pas les quatre index existants.
+Leurs champs `source_ip`, `event_id`, `import_id`, `source_file` et `status`,
+quand présents, sont actuellement de type `text` avec sous-champ `.keyword`.
+Les requêtes sur ces index doivent conserver le suffixe `.keyword`. Dans le
+template `security-events*`, `source_ip` est de type `ip` et les identifiants
+ou statuts sont `keyword` directs : le suffixe `.keyword` n'y est pas attendu.
 
-Le sous-champ event.original.search_words utilise l'analyseur simple pour separer les mots composes et permettre la recherche approximative.
+Le sous-champ `event.original.search_words` utilise l'analyseur simple pour
+séparer les mots composés et permettre la recherche approximative.
+
+## Pipelines Logstash
+
+Le fichier [pipelines.yml](config/logstash/pipelines.yml) configure trois
+pipelines indépendants : `network`, `auth-json` et `auth-txt`. Chacun lit
+son propre fichier `.conf` et utilise son `sincedb` sur le volume `lsdata`.
+La commande `docker compose up -d --no-build logstash` applique cette
+configuration sans supprimer le volume ni réindexer les données existantes.
+Vérifier les IDs actifs avec l'API `http://localhost:9600/_node/pipelines`
+depuis le conteneur Logstash (`docker compose exec -T logstash curl -fsS ...`).
 
 
 ## Détection hybride
 
 Le moteur combine les règles métier R01 et R02
 avec le modèle One-Class SVM V2.
+
+Ce modèle est actif dans le **prototype local uniquement** ; sa mise en
+production n'a pas été approuvée. Voir la
+[décision de déploiement](docs/ML_DEPLOYMENT_DECISION.md).
 
 Les événements SSH sont regroupés par source,
 adresse IP et fenêtre de cinq minutes pour le ML.

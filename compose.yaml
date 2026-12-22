@@ -4,7 +4,7 @@ services:
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
-      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      ES_JAVA_OPTS: "-Xms${ES_HEAP:-1g} -Xmx${ES_HEAP:-1g}"
     ports:
       - "127.0.0.1:${ES_PORT}:9200"
     volumes:
@@ -26,27 +26,51 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
   logstash:
     image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION}
     environment:
-      LS_JAVA_OPTS: "-Xms512m -Xmx512m"
+      LS_JAVA_OPTS: "-Xms${LS_HEAP:-512m} -Xmx${LS_HEAP:-512m}"
       XPACK_MONITORING_ENABLED: "false"
     volumes:
       - ./config/logstash:/usr/share/logstash/pipeline:ro
+      - ./config/logstash/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - ./data/inbox:/data/inbox:ro
       - lsdata:/usr/share/logstash/data
     depends_on:
       elasticsearch:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9600/_node/pipelines | grep -q '\"network\"' && curl -fsS http://localhost:9600/_node/pipelines | grep -q '\"auth-json\"' && curl -fsS http://localhost:9600/_node/pipelines | grep -q '\"auth-txt\"'"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
   mongo:
     image: mongo:7.0
     volumes:
       - mongodata:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -qx 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
   redis:
     image: redis:7.4
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
   app:
     build: ./app
     ports:
@@ -58,6 +82,12 @@ services:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       MONGO_URI: mongodb://mongo:27017/elksecurity
       REDIS_URL: redis://redis:6379/0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   detection-worker:
     build:
@@ -66,6 +96,8 @@ services:
     environment:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       MONGO_URI: mongodb://mongo:27017/elksecurity
+      DETECTION_INTERVAL: ${DETECTION_INTERVAL:-120}
+    command: ["--interval", "${DETECTION_INTERVAL:-120}"]
     volumes:
       - type: bind
         source: ./models/ml
@@ -78,6 +110,12 @@ services:
         condition: service_healthy
       mongo:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; from datetime import datetime, timezone; from pymongo import MongoClient; c=MongoClient(os.environ['MONGO_URI'],serverSelectionTimeoutMS=2000,tz_aware=True); s=c.get_default_database()['detection_state'].find_one({'_id':'hybrid-worker'}); assert s and s.get('last_success_at') and (datetime.now(timezone.utc)-s['last_success_at']).total_seconds()<max(600,int(os.environ['DETECTION_INTERVAL'])*4)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
     restart: unless-stopped
 
 volumes:
