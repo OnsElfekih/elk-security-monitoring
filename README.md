@@ -32,6 +32,27 @@ Aucun plafond applicatif de taille n’est imposé. Les ressources mémoire, le
 stockage temporaire, l’espace disque et les éventuels délais du proxy restent
 des contraintes pratiques.
 
+## Retrouver un import et ses logs
+
+Dans **Imports → Historique des imports**, recherchez un fragment de nom, un
+identifiant complet, un format, une période UTC (début inclus, fin exclue),
+un statut ou une plage de lignes attendues et indexées. Les bornes de
+comptage sont inclusives. **Aperçu** montre les 20 premiers événements.
+**Voir les logs** ouvre la recherche avec le filtre d’import actif, également
+appliqué à l’export CSV. Changer de page efface la sélection de suppression.
+
+Sur une nouvelle installation, après démarrage de Flask et MongoDB, créer les
+index de recherche avec cette commande idempotente.
+
+```bash
+docker compose exec -T app flask --app app imports ensure-indexes
+```
+
+Les index couvrent la date avec départage par identifiant MongoDB, le format
+avec ce même tri, l’identifiant d’import et le nombre attendu. La recherche
+par fragment de nom peut nécessiter un parcours des reçus. Le statut et les
+compteurs réels proviennent d’Elasticsearch. Voir [les essais E9](docs/preuves/EPIC9_validation.md).
+
 ## Préparer
 
 Docker Engine et Compose doivent fonctionner sur Ubuntu.

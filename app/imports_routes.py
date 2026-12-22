@@ -16,7 +16,7 @@ import ijson
 from elasticsearch import Elasticsearch
 from flask import Blueprint, current_app, jsonify, render_template, request
 from dashboard_routes import invalidate_dashboard_cache
-from pymongo import MongoClient, DESCENDING
+from pymongo import MongoClient
 from werkzeug.utils import secure_filename
 
 bp_imports = Blueprint("imports", __name__)
@@ -286,10 +286,6 @@ INGESTION_ERRORS = ["_csvparsefailure", "_jsonparsefailure", "_ssh_grok_failure"
 
 def ingestion_status(es, entry):
     """Comparer le reçu MongoDB aux documents visibles, sans modifier l'historique."""
-    expected = entry["expected"]
-    created = entry["created_at"]
-    if created.tzinfo is None:
-        created = created.replace(tzinfo=timezone.utc)
     indexed = errors = None
     try:
         result = es.search(
@@ -306,6 +302,14 @@ def ingestion_status(es, entry):
         current_app.logger.warning("Comptage indisponible pour %s dans %s",
                                    entry["import_id"], entry["index"], exc_info=True)
 
+    return describe_import(entry, indexed, errors)
+
+
+def describe_import(entry, indexed, errors):
+    expected = entry["expected"]
+    created = entry["created_at"]
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
     diagnostic = None
     if indexed is None:
         status, diagnostic = "unknown", "Comptage Elasticsearch indisponible."
@@ -326,19 +330,141 @@ def ingestion_status(es, entry):
             "error_count": errors, "diagnostic": diagnostic}
 
 
+IMPORT_ORDER = [("created_at", -1), ("_id", -1)]
+
+
+@bp_imports.cli.command("ensure-indexes")
+def ensure_indexes():
+    """Installation explicite, idempotente, sans réécriture des reçus."""
+    client, collection = mongo_collection()
+    with client:
+        for keys in (IMPORT_ORDER, [("extension", 1), *IMPORT_ORDER],
+                     [("import_id", 1)], [("expected", 1)]):
+            print(collection.create_index(keys))
+
+
+def import_filters(args):
+    def number(name, default=None, low=0, high=2**63-1):
+        raw = args.get(name, "").strip()
+        if not raw:
+            return default
+        if not re.fullmatch(r"[0-9]{1,19}", raw) or not low <= int(raw) <= high:
+            raise ValueError(f"Valeur invalide pour {name}")
+        return int(raw)
+
+    page = number("page", 1, 1, 2**31-1)
+    size = number("size", 100, 1, 100)
+    query = {}
+    name = args.get("filename", "").strip()
+    if name:
+        query["filename"] = {"$regex": re.escape(name), "$options": "i"}
+    key = args.get("import_id", "").strip().lower()
+    if key:
+        if not re.fullmatch("[a-f0-9]{32}", key):
+            raise ValueError("Identifiant de 32 caractères hexadécimaux attendu.")
+        query["import_id"] = key
+    fmt = args.get("format", "").strip().lower()
+    if fmt:
+        if fmt not in EXTENSIONS:
+            raise ValueError("Format inconnu.")
+        query["extension"] = fmt
+    status = args.get("status", "").strip()
+    if status not in ("", "processing", "indexed", "error", "unknown"):
+        raise ValueError("Statut inconnu.")
+    dates = {}
+    for param, op in (("start", "$gte"), ("end", "$lt")):
+        raw = args.get(param, "").strip()
+        if raw:
+            try:
+                dt = datetime.fromisoformat(raw)
+                if dt.tzinfo is None:
+                    raise ValueError
+                dates[op] = dt.astimezone(timezone.utc)
+            except (ValueError, OverflowError):
+                raise ValueError("Date ISO 8601 avec fuseau attendue.") from None
+    if dates:
+        if len(dates) == 2 and dates["$gte"] >= dates["$lt"]:
+            raise ValueError("La date de fin doit suivre le début.")
+        query["created_at"] = dates
+
+    def limits(field):
+        low, high = number(field + "_min"), number(field + "_max")
+        if low is not None and high is not None and low > high:
+            raise ValueError(f"Bornes inversées pour {field}.")
+        return low, high
+
+    minimum, maximum = limits("expected")
+    bounds = {k: v for k, v in (("$gte", minimum), ("$lte", maximum)) if v is not None}
+    if bounds:
+        query["expected"] = bounds
+    low, high = limits("indexed")
+    return query, status, low, high, page, size
+
+
+def live_entries(es, cursor):
+    """Une agrégation par index et groupe de 100 reçus, dans l'ordre MongoDB."""
+    from itertools import batched
+    for batch in batched(cursor, 100):
+        counts = {}
+        for index in {row["index"] for row in batch}:
+            ids = [row["import_id"] for row in batch if row["index"] == index]
+            try:
+                result = es.search(
+                    index=index, size=0, allow_partial_search_results=False,
+                    query={"terms": {"import_id.keyword": ids}},
+                    aggs={"imports": {
+                        "terms": {"field": "import_id.keyword", "include": ids, "size": len(ids)},
+                        "aggs": {"errors": {"filter": {"terms": {"tags.keyword": INGESTION_ERRORS}}}},
+                    }},
+                )
+                if result["timed_out"] or result["_shards"]["failed"]:
+                    raise RuntimeError("Comptage incomplet")
+                buckets = result["aggregations"]["imports"]["buckets"]
+                values = {b["key"]: (b["doc_count"], b["errors"]["doc_count"]) for b in buckets}
+                for key in ids:
+                    counts[index, key] = values.get(key, (0, 0))
+            except Exception:
+                current_app.logger.warning("Comptage indisponible pour %s", index, exc_info=True)
+        for row in batch:
+            yield describe_import(row, *counts.get((row["index"], row["import_id"]), (None, None)))
+
+
 @bp_imports.get("/api/imports")
 def history():
-    client = es = None
+    try:
+        query, wanted, low, high, page, size = import_filters(request.args)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    offset = (page - 1) * size
+    dynamic = bool(wanted) or low is not None or high is not None
     try:
         client, collection = mongo_collection()
-        entries = list(collection.find({}, {"_id": 0}).sort("created_at", DESCENDING).limit(100))
-        es = es_client()
-        return jsonify(files=[ingestion_status(es, x) for x in entries])
-    except Exception as error:
-        return jsonify(error=f"Historique indisponible: {str(error)[:150]}"), 503
-    finally:
-        if client: client.close()
-        if es: es.close()
+        with client, es_client() as es:
+            cursor = collection.find(query).sort(IMPORT_ORDER)
+            if not dynamic:
+                total = collection.count_documents(query)
+                files = list(live_entries(es, cursor.skip(offset).limit(size)))
+            else:
+                total, files = 0, []
+                for item in live_entries(es, cursor):
+                    count = item["indexed"]
+                    if count is None and wanted != "unknown":
+                        return jsonify(error="Comptage indisponible, filtrage incomplet."), 503
+                    if wanted and item["status"] != wanted:
+                        continue
+                    if low is not None and (count is None or count < low):
+                        continue
+                    if high is not None and (count is None or count > high):
+                        continue
+                    if offset <= total < offset + size:
+                        files.append(item)
+                    total += 1
+        return jsonify(files=files, total=total, pagination={
+            "page": page, "size": size, "total_pages": (total + size - 1) // size,
+            "has_previous": page > 1, "has_next": offset + size < total})
+    except Exception:
+        current_app.logger.exception("Historique indisponible")
+        return jsonify(error="Historique des imports indisponible."), 503
 
 
 @bp_imports.get("/api/imports/<import_id>")

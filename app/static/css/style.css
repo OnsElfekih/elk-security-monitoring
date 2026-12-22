@@ -255,3 +255,12 @@
     .section-head {flex-wrap:wrap}
     .metric strong {overflow-wrap:anywhere}
 }
+
+#history-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));margin-top:16px}
+#history-filters input,#history-filters select {min-width:0;width:100%}
+#history-filters div,.imports-pages {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.imports-pages {justify-content:flex-end;margin-top:15px;font-size:13px}
+.imports-pages button:disabled {opacity:.5;cursor:not-allowed}
+.imports-history a {color:#2457a7;margin-left:12px}
+.imports-history :focus-visible {outline:2px solid #2457a7;outline-offset:2px}
+.imports-history td:first-child code {display:inline-block;width:16ch;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}

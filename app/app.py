@@ -402,6 +402,12 @@ def event_filters(args):
         raise ValueError("Le début doit précéder la fin de la période.")
 
     clauses = []
+    key = args.get("import_id", "").strip().lower()
+    if key:
+        if not re.fullmatch("[a-f0-9]{32}", key):
+            raise ValueError("Identifiant d’import invalide.")
+        values["import_id"] = key
+        clauses.append({"term": {"import_id.keyword": key}})
     if bounds:
         clauses.append({"range": {"@timestamp": {op: dt.isoformat() for op, dt in bounds.items()}}})
     for field in ("level", "service"):

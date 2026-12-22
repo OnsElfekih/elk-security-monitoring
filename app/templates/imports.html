@@ -38,8 +38,33 @@
 </section>
 <section class="panel imports-history">
   <div class="section-head"><div><h2>Historique des imports</h2><p class="subline">Suivi des fichiers, volumes indexés et accès aux fichiers sources</p></div><button type="button" id="imports-refresh" class="imports-secondary">Actualiser les statuts</button></div>
-  <div class="imports-table-scroll"><table class="imports-table"><thead><tr><th>Import ID</th><th>Fichier</th><th>Type</th><th>Logs indexés</th><th>Date d'import</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="imports-history-body"><tr><td colspan="7">Chargement...</td></tr></tbody></table></div>
-  <div id="imports-events" class="imports-preview" hidden></div>
+  <form id="history-filters" class="filters" role="search" aria-label="Rechercher des imports">
+    <label>Nom du fichier<input type="search" name="filename" placeholder="Nom ou fragment"></label>
+    <label>Identifiant complet<input name="import_id" pattern="[a-fA-F0-9]{32}" placeholder="32 caractères hexadécimaux"></label>
+    <label>Format<select name="format"><option value="">Tous</option>
+      {% for ext in ["csv","json","jsonl","txt"] %}<option value="{{ ext }}">{{ ext|upper }}</option>{% endfor %}
+    </select></label>
+    <label>Statut<select name="status"><option value="">Tous</option>
+      <option value="indexed">Indexé</option><option value="processing">En cours</option>
+      <option value="error">Erreur</option><option value="unknown">Inconnu</option>
+    </select></label>
+    <label>Début inclus (UTC)<input type="datetime-local" name="start" step="any"></label>
+    <label>Fin exclue (UTC)<input type="datetime-local" name="end" step="any"></label>
+    {% for key, label in [("expected","Lignes attendues"),("indexed","Logs indexés")] %}
+      <label>{{ label }} (min.)<input type="number" min="0" name="{{ key }}_min"></label>
+      <label>{{ label }} (max.)<input type="number" min="0" name="{{ key }}_max"></label>
+    {% endfor %}
+    <label>Imports par page<select name="size"><option>5</option><option selected>10</option><option>20</option></select></label>
+    <div><button type="submit">Rechercher</button> <button type="reset" class="imports-secondary">Réinitialiser</button></div>
+  </form>
+  <p id="history-result" role="status" aria-live="polite"></p>
+  <div class="imports-table-scroll" tabindex="0" role="region" aria-label="Imports trouvés"><table class="imports-table"><thead><tr><th>Import ID</th><th>Fichier</th><th>Type</th><th>Logs indexés</th><th>Date d'import (UTC)</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="imports-history-body"><tr><td colspan="7">Chargement...</td></tr></tbody></table></div>
+  <nav class="imports-pages" aria-label="Pages des imports">
+    <button id="history-prev" type="button" disabled>Précédent</button>
+    <span id="history-page"></span>
+    <button id="history-next" type="button" disabled>Suivant</button>
+  </nav>
+  <div tabindex="-1" id="imports-events" class="imports-preview" hidden></div>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/imports.js') }}" defer></script><link rel="stylesheet" href="{{ url_for('static', filename='css/imports_delete.css') }}">

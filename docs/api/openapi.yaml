@@ -122,7 +122,24 @@ paths:
   /api/imports:
     get:
       tags: [Imports]
-      summary: Consulter les 100 derniers imports et leur état d’indexation
+      summary: Rechercher les imports et consulter leur état d’indexation
+      description: |
+        Filtres cumulés, tri décroissant par réception puis identifiant MongoDB.
+        Les limites numériques sont inclusives. Le statut et le nombre indexé
+        sont calculés dans Elasticsearch avant la pagination des résultats filtrés.
+      parameters:
+        - {name: filename, in: query, description: Fragment littéral sans distinction de casse, schema: {type: string}}
+        - $ref: '#/components/parameters/ImportId'
+        - {name: format, in: query, schema: {type: string, enum: [csv, txt, json, jsonl]}}
+        - {name: status, in: query, schema: {type: string, enum: [processing, indexed, unknown, error]}}
+        - {name: start, in: query, description: Réception incluse avec fuseau, schema: {type: string, format: date-time}}
+        - {name: end, in: query, description: Fin exclue avec fuseau, schema: {type: string, format: date-time}}
+        - {name: expected_min, in: query, schema: {type: integer, minimum: 0}}
+        - {name: expected_max, in: query, schema: {type: integer, minimum: 0}}
+        - {name: indexed_min, in: query, schema: {type: integer, minimum: 0}}
+        - {name: indexed_max, in: query, schema: {type: integer, minimum: 0}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 100}}
       responses:
         '200':
           description: Reçus MongoDB comparés aux compteurs Elasticsearch.
@@ -131,12 +148,23 @@ paths:
               schema:
                 type: object
                 properties:
+                  total: {type: integer}
+                  pagination:
+                    type: object
+                    properties:
+                      page: {type: integer}
+                      size: {type: integer}
+                      total_pages: {type: integer}
+                      has_next: {type: boolean}
+                      has_previous: {type: boolean}
                   files:
                     type: array
                     items:
                       $ref: '#/components/schemas/ImportStatus'
+        '400':
+          description: Filtre ou pagination invalide.
         '503':
-          description: Historique indisponible.
+          description: Historique indisponible ou comptage incomplet pour le filtre demandé.
   /api/imports/{import_id}:
     get:
       tags: [Imports]
@@ -159,6 +187,31 @@ paths:
           description: Import inconnu.
         '503':
           description: Statut indisponible.
+  /api/imports/{import_id}/events:
+    get:
+      tags: [Imports]
+      summary: Consulter les logs de l’import par numéro de ligne
+      parameters:
+        - {name: import_id, in: path, required: true, schema: {type: string, pattern: '^[a-f0-9]{32}$'}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: Événements Elasticsearch de cet import
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  import_id: {type: string}
+                  total: {type: integer}
+                  events: {type: array, items: {type: object}}
+        '400':
+          description: Identifiant invalide ou fenêtre de pagination dépassée.
+        '404':
+          description: Import inconnu.
+        '503':
+          description: Service indisponible.
   /api/imports/preview:
     post:
       tags: [Imports]
@@ -403,6 +456,7 @@ paths:
           schema:
             type: string
           description: Adresse IP source
+        - $ref: "#/components/parameters/ImportId"
         - $ref: "#/components/parameters/Level"
         - $ref: "#/components/parameters/Service"
         - $ref: "#/components/parameters/Start"
@@ -497,6 +551,7 @@ paths:
             type: string
           description: Adresse IP source.
 
+        - $ref: "#/components/parameters/ImportId"
         - $ref: "#/components/parameters/Level"
         - $ref: "#/components/parameters/Service"
         - $ref: "#/components/parameters/Start"
@@ -832,6 +887,11 @@ components:
       in: query
       description: Fin exclue sur @timestamp, ISO 8601 avec fuseau, strictement après le début.
       schema: {type: string, format: date-time}
+    ImportId:
+      name: import_id
+      in: query
+      description: Identifiant complet de l’import
+      schema: {type: string, pattern: '^[a-fA-F0-9]{32}$'}
     FullText:
       name: full_text
       in: query
@@ -911,6 +971,7 @@ components:
               type: string
             source_ip:
               type: string
+            import_id: {type: string}
             level: {type: string}
             service: {type: string}
             start: {type: string}

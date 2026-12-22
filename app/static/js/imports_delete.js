@@ -66,10 +66,8 @@
   modal.append(heading, explanation, modeSelect, caution, verifyLabel, actions);
   document.body.append(modal);
 
-  let importMap = new Map();
   let selectedIds = new Set();
   let busy = false;
-  let lookupRunning = false;
   const updateCounter = () => {
     count.textContent = `${selectedIds.size} sélectionné(s)`;
     multi.disabled = !selectedIds.size || busy;
@@ -83,61 +81,32 @@
     message.classList.toggle("error", error);
   };
 
-  const loadIndex = async () => {
-    const response = await fetch("/api/imports", {cache: "no-store"});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Historique inaccessible");
-    importMap = new Map((data.files || []).map(entry => [entry.import_id.slice(0, 8), entry]));
-  };
-
-  async function decorate() {
-    if (lookupRunning || busy) return;
-    const rows = [...tableBody.querySelectorAll("tr")].filter(tr => tr.cells.length === 7 && !tr.dataset.deleteUi);
-    if (!rows.length) return;
-    lookupRunning = true;
-    try {
-      await loadIndex();
-      selectedIds = new Set([...selectedIds].filter(id => [...importMap.values()].some(e => e.import_id === id)));
-      for (const row of rows) {
-        const idPrefix = row.cells[0].textContent.trim();
-        const entry = importMap.get(idPrefix);
-        if (!entry) continue;
-        row.dataset.deleteUi = "yes";
-        const box = document.createElement("input");
-        box.type = "checkbox";
-        box.className = "imports-select-row";
-        box.checked = selectedIds.has(entry.import_id);
-        box.setAttribute("aria-label", `Sélectionner ${entry.filename}`);
-        box.addEventListener("change", () => {
-          if (box.checked) selectedIds.add(entry.import_id);
-          else selectedIds.delete(entry.import_id);
-          updateCounter();
-        });
-        row.cells[0].prepend(box, document.createTextNode(" "));
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "imports-delete-row";
-        button.textContent = "Supprimer";
-        button.addEventListener("click", () => openModal([entry.import_id], entry.filename));
-        row.cells[6].append(button);
-      }
-    } catch (e) {
-      announce(e.message, true);
-    } finally {
-      lookupRunning = false;
-      updateCounter();
+  function decorate() {
+    selectedIds.clear();
+    for (const row of tableBody.querySelectorAll("tr[data-import-id]")) {
+      const entry = row.dataset;
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "imports-select-row";
+      box.checked = selectedIds.has(entry.importId);
+      box.setAttribute("aria-label", `Sélectionner ${entry.filename}`);
+      box.addEventListener("change", () => {
+        if (box.checked) selectedIds.add(entry.importId);
+        else selectedIds.delete(entry.importId);
+        updateCounter();
+      });
+      row.cells[0].prepend(box, document.createTextNode(" "));
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "imports-delete-row";
+      button.textContent = "Supprimer";
+      button.addEventListener("click", () => openModal([entry.importId], entry.filename));
+      row.cells[6].append(button);
     }
+    updateCounter();
   }
-
-  // The original imports.js recreates the table whenever history is refreshed.
-  const observer = new MutationObserver(() => {
-    const undecorated = [...tableBody.querySelectorAll("tr")].some(
-      tr => tr.cells.length === 7 && !tr.dataset.deleteUi
-    );
-    if (undecorated) void decorate();
-  });
-  observer.observe(tableBody, {childList: true});
-  void decorate();
+  new MutationObserver(decorate).observe(tableBody, {childList: true});
+  decorate();
 
   all.addEventListener("change", () => {
     selectedIds.clear();
@@ -145,8 +114,7 @@
       box.checked = all.checked;
       if (all.checked) {
         const row = box.closest("tr");
-        const entry = importMap.get(row.cells[0].textContent.trim());
-        if (entry) selectedIds.add(entry.import_id);
+        selectedIds.add(row.dataset.importId);
       }
     }
     updateCounter();

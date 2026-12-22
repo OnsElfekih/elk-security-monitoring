@@ -221,6 +221,7 @@
     for (const name of [
       "q",
       "full_text",
+      "import_id",
       "source",
       "source_ip",
       "attack_label",
@@ -247,6 +248,7 @@
   function filtersFromHistory(h) {
     const mapping = {
       full_text: h.full_text || "",
+      import_id: h.filters?.import_id || "",
       q: h.keyword || "", source: h.source === "all" ? "" : (h.source || ""),
       source_ip: h.filters?.source_ip || "", attack_label: h.filters?.attack_label || "",
       status: h.filters?.status || "",
@@ -580,6 +582,7 @@
   get("search-export").addEventListener("click",()=>{const params=new URLSearchParams(currentFilters);params.delete("size");window.location.assign(`/api/events/export?${params.toString()}`);});
   get("search-close-detail").addEventListener("click",()=>{get("search-detail").hidden=true;});
   get("search-refresh-history").addEventListener("click",refreshHistory);
+  get("search-import").value = new URLSearchParams(location.search).get("import_id") || "";
   loadOptions();
   loadKeywordOptions();
   runSearch();

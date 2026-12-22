@@ -198,23 +198,109 @@ confirmBtn.addEventListener("click", async () => {
   }
 });
 
-async function refreshHistory(){
-  const tbody=byId("imports-history-body");
-  try {const res=await fetch("/api/imports");const data=await res.json();if(!res.ok)throw new Error(data.error||"Erreur historique");tbody.replaceChildren();
-    for(const entry of data.files){
-      const tr=document.createElement("tr");[entry.import_id.slice(0,8),entry.filename,entry.extension.toUpperCase(),`${entry.indexed ?? "?"} / ${entry.expected}`,new Date(entry.created_at).toLocaleString("fr-FR"),entry.status].forEach(value=>tr.append(makeCell(value)));
-      if (entry.diagnostic) {
-        tr.cells[5].classList.add("imports-error");
-        tr.cells[5].append(document.createElement("br"), entry.diagnostic);
-      }
-      const td=document.createElement("td"),button=document.createElement("button");button.textContent="Voir les logs";button.className="imports-secondary";button.addEventListener("click",()=>showEvents(entry.import_id,entry.filename));td.append(button);tr.append(td);tbody.append(tr);
-    }
-    if(!data.files.length){const tr=document.createElement("tr"),td=makeCell("Aucune importation enregistrée.");td.colSpan=7;tr.append(td);tbody.append(tr);}
-  }catch(error){tbody.replaceChildren();const tr=document.createElement("tr"),td=makeCell(error.message);td.colSpan=7;tr.append(td);tbody.append(tr);}
+const historyForm = byId("history-filters");
+const historyBody = byId("imports-history-body");
+const historyResult = byId("history-result");
+const previous = byId("history-prev"), next = byId("history-next");
+const preview = byId("imports-events");
+let applied = new URLSearchParams({size: "10"});
+let page = 1, historyRequest = 0, previewRequest = 0;
+
+function historyRow(entry) {
+  const tr = document.createElement("tr");
+  tr.dataset.importId = entry.import_id;
+  tr.dataset.filename = entry.filename;
+  const code = document.createElement("code");
+  code.textContent = entry.import_id;
+  tr.insertCell().append(code);
+  const labels = {indexed:"Indexé", processing:"En cours", unknown:"Inconnu", error:"Erreur"};
+  for (const value of [entry.filename, entry.extension.toUpperCase(),
+      `${entry.indexed ?? "?"} / ${entry.expected}`,
+      new Date(entry.created_at).toLocaleString("fr-FR", {timeZone:"UTC"}), labels[entry.status]]) {
+    tr.append(makeCell(value));
+  }
+  if (entry.diagnostic) {
+    tr.cells[5].classList.add("imports-error");
+    tr.cells[5].append(document.createElement("br"), entry.diagnostic);
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "imports-secondary";
+  button.textContent = "Aperçu";
+  button.setAttribute("aria-label", "Aperçu des logs de " + entry.filename);
+  button.addEventListener("click", () => showEvents(entry));
+  const link = document.createElement("a");
+  link.href = "/recherche?" + new URLSearchParams({import_id: entry.import_id});
+  link.textContent = "Voir les logs";
+  link.setAttribute("aria-label", "Voir les logs de " + entry.filename);
+  tr.insertCell().append(button, link);
+  return tr;
 }
-async function showEvents(id,name){const el=byId("imports-events");el.hidden=false;el.textContent="Chargement des événements...";
-  try {const res=await fetch(`/api/imports/${id}/events?size=20`);const data=await res.json();if(!res.ok)throw new Error(data.error);el.replaceChildren();const title=document.createElement("h3");title.textContent=`${name} — ${data.total} événements indexés`;el.append(title);const wrap=document.createElement("div");wrap.className="imports-table-scroll";el.append(wrap);renderTable(wrap,data.events);}
-  catch(error){el.textContent=error.message;}
+
+async function refreshHistory(target = 1) {
+  const serial = ++historyRequest;
+  previewRequest++;
+  preview.hidden = true;
+  const params = new URLSearchParams(applied);
+  params.set("page", target);
+  previous.disabled = next.disabled = true;
+  historyBody.replaceChildren();
+  byId("history-page").textContent = "";
+  historyResult.classList.remove("imports-error");
+  historyResult.textContent = "Recherche en cours…";
+  try {
+    const res = await fetch("/api/imports?" + params, {cache:"no-store"});
+    const data = await res.json();
+    if (serial !== historyRequest) return;
+    if (!res.ok) throw new Error(data.error || "Historique indisponible.");
+    const paging = data.pagination;
+    if (target > 1 && target > paging.total_pages) return refreshHistory(paging.total_pages || 1);
+    page = paging.page;
+    historyBody.replaceChildren(...data.files.map(historyRow));
+    historyResult.textContent = data.total ? `${data.total} import(s) trouvé(s)` : "Aucun import trouvé.";
+    byId("history-page").textContent = data.total ? `Page ${page} sur ${paging.total_pages}` : "";
+    previous.disabled = !paging.has_previous;
+    next.disabled = !paging.has_next;
+  } catch (error) {
+    if (serial !== historyRequest) return;
+    historyResult.classList.add("imports-error");
+    historyResult.textContent = error.message;
+  }
 }
-byId("imports-refresh").addEventListener("click",refreshHistory);
+
+async function showEvents(entry) {
+  const serial = ++previewRequest;
+  preview.hidden = false;
+  preview.textContent = "Chargement des événements…";
+  preview.focus();
+  try {
+    const res = await fetch(`/api/imports/${entry.import_id}/events?size=20`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Logs indisponibles.");
+    if (serial !== previewRequest) return;
+    const title = document.createElement("h3");
+    title.textContent = `${entry.filename} — ${data.events.length} sur ${data.total} événements`;
+    const wrap = document.createElement("div");
+    wrap.className = "imports-table-scroll";
+    preview.replaceChildren(title, wrap);
+    renderTable(wrap, data.events);
+  } catch (error) {
+    if (serial === previewRequest) preview.textContent = error.message;
+  }
+}
+historyForm.addEventListener("submit", event => {
+  event.preventDefault();
+  applied = new URLSearchParams();
+  for (const [key, value] of new FormData(historyForm)) {
+    if (value.trim()) applied.set(key, value.trim() + (["start", "end"].includes(key) ? "Z" : ""));
+  }
+  refreshHistory();
+});
+historyForm.addEventListener("reset", () => {
+  applied = new URLSearchParams({size:"10"});
+  refreshHistory();
+});
+previous.addEventListener("click", () => refreshHistory(page - 1));
+next.addEventListener("click", () => refreshHistory(page + 1));
+byId("imports-refresh").addEventListener("click", () => refreshHistory(page));
 refreshHistory();

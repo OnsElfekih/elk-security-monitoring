@@ -96,8 +96,8 @@ class PreviewOnly(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/api/imports":
-            self.respond(b'{"files":[]}', "application/json")
+        if self.path.split("?")[0] == "/api/imports":
+            self.respond(b'{"files":[],"total":0,"pagination":{"page":1,"total_pages":0}}', "application/json")
         elif self.path == "/imports" or self.path.startswith("/static/"):
             with urlopen(BASE + self.path, timeout=10) as res:
                 body = res.read()
