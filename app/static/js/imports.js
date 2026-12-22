@@ -203,6 +203,10 @@ async function refreshHistory(){
   try {const res=await fetch("/api/imports");const data=await res.json();if(!res.ok)throw new Error(data.error||"Erreur historique");tbody.replaceChildren();
     for(const entry of data.files){
       const tr=document.createElement("tr");[entry.import_id.slice(0,8),entry.filename,entry.extension.toUpperCase(),`${entry.indexed ?? "?"} / ${entry.expected}`,new Date(entry.created_at).toLocaleString("fr-FR"),entry.status].forEach(value=>tr.append(makeCell(value)));
+      if (entry.diagnostic) {
+        tr.cells[5].classList.add("imports-error");
+        tr.cells[5].append(document.createElement("br"), entry.diagnostic);
+      }
       const td=document.createElement("td"),button=document.createElement("button");button.textContent="Voir les logs";button.className="imports-secondary";button.addEventListener("click",()=>showEvents(entry.import_id,entry.filename));td.append(button);tr.append(td);tbody.append(tr);
     }
     if(!data.files.length){const tr=document.createElement("tr"),td=makeCell("Aucune importation enregistrée.");td.colSpan=7;tr.append(td);tbody.append(tr);}

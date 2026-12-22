@@ -243,3 +243,15 @@
 @media(max-width:700px){.imports-grid>.panel,.imports-history {padding:15px}.imports-stats {grid-template-columns:repeat(3,minmax(0,1fr))}.imports-stats .imports-stat {padding:9px 6px}.imports-stats strong {font-size:21px}.imports-actions button {flex:1 1 auto}.imports-file{gap:6px}}
 
 /* KAN-71 – FIDELITE MAQUETTE : END */
+
+/* Le défilement de la chronologie reste dans son panneau. */
+.charts > .panel {min-width:0}
+.imports-history td.imports-error {white-space:normal;min-width:200px}
+@media(max-width:700px) {
+    .nav {flex-wrap:wrap;gap:4px}
+    .topbar {flex-wrap:wrap;gap:6px 16px}
+    .topbar h1 {margin:0}
+    .filters label,.filters button {width:100%}
+    .section-head {flex-wrap:wrap}
+    .metric strong {overflow-wrap:anywhere}
+}

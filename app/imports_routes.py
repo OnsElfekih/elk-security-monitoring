@@ -7,7 +7,7 @@ import json
 import os
 import re
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -280,21 +280,50 @@ def confirm():
             client.close()
 
 
-def indexed_count(es, entry):
-    try:
-        result = es.count(index=entry["index"], query={"term": {"import_id.keyword": entry["import_id"]}})
-        return result["count"]
-    except Exception:
-        return None
+INGESTION_ERRORS = ["_csvparsefailure", "_jsonparsefailure", "_ssh_grok_failure",
+                    "_txt_date_failure", "_timestampparsefailure", "_mutate_error"]
 
 
-def serialize_entry(entry, indexed):
+def ingestion_status(es, entry):
+    """Comparer le reçu MongoDB aux documents visibles, sans modifier l'historique."""
     expected = entry["expected"]
-    status = "unknown" if indexed is None else ("indexed" if indexed >= expected else "processing")
+    created = entry["created_at"]
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    indexed = errors = None
+    try:
+        result = es.search(
+            index=entry["index"], size=0, track_total_hits=True,
+            allow_partial_search_results=False,
+            query={"term": {"import_id.keyword": entry["import_id"]}},
+            aggs={"errors": {"filter": {"terms": {"tags.keyword": INGESTION_ERRORS}}}},
+        )
+        if result["timed_out"] or result["_shards"]["failed"]:
+            raise RuntimeError("Comptage incomplet")
+        errors = result["aggregations"]["errors"]["doc_count"]
+        indexed = result["hits"]["total"]["value"]
+    except Exception:
+        current_app.logger.warning("Comptage indisponible pour %s dans %s",
+                                   entry["import_id"], entry["index"], exc_info=True)
+
+    diagnostic = None
+    if indexed is None:
+        status, diagnostic = "unknown", "Comptage Elasticsearch indisponible."
+    elif errors:
+        status, diagnostic = "error", f"{errors} document(s) avec erreur de traitement Logstash."
+    elif indexed > expected:
+        status, diagnostic = "error", "Plus de documents indexés que de lignes attendues."
+    elif indexed == expected:
+        status = "indexed"
+    else:
+        status = "processing"
+        if datetime.now(timezone.utc) - created >= timedelta(minutes=5):
+            diagnostic = "Import incomplet après 5 minutes. Vérifiez les journaux Logstash."
     return {"import_id": entry["import_id"], "filename": entry["filename"],
             "extension": entry["extension"], "index": entry["index"],
             "bytes": entry["bytes"], "expected": expected, "indexed": indexed,
-            "status": status, "created_at": entry["created_at"].isoformat()}
+            "status": status, "created_at": created.isoformat(),
+            "error_count": errors, "diagnostic": diagnostic}
 
 
 @bp_imports.get("/api/imports")
@@ -304,7 +333,7 @@ def history():
         client, collection = mongo_collection()
         entries = list(collection.find({}, {"_id": 0}).sort("created_at", DESCENDING).limit(100))
         es = es_client()
-        return jsonify(files=[serialize_entry(x, indexed_count(es, x)) for x in entries])
+        return jsonify(files=[ingestion_status(es, x) for x in entries])
     except Exception as error:
         return jsonify(error=f"Historique indisponible: {str(error)[:150]}"), 503
     finally:
@@ -323,7 +352,7 @@ def status(import_id):
         if entry is None:
             return jsonify(error="Import introuvable"), 404
         es = es_client()
-        return jsonify(serialize_entry(entry, indexed_count(es, entry)))
+        return jsonify(ingestion_status(es, entry))
     except Exception as error:
         return jsonify(error=str(error)[:160]), 503
     finally:

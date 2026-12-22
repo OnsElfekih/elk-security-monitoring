@@ -1,0 +1,63 @@
+# Pile éphémère E12. Aucun volume de données de la pile de développement.
+name: elk-e12-test
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.19.23}
+    environment:
+      discovery.type: single-node
+      cluster.name: e12-test
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m -XX:ActiveProcessorCount=2"
+    tmpfs: ["/usr/share/elasticsearch/data:uid=1000,gid=0"]
+    ports: ["127.0.0.1:19212:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION:-8.19.23}
+    environment:
+      LS_JAVA_OPTS: "-Xms320m -Xmx320m -XX:ActiveProcessorCount=2"
+      XPACK_MONITORING_ENABLED: "false"
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    volumes:
+      - ../config/logstash:/usr/share/logstash/pipeline:ro
+      - ../config/logstash/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
+      - inbox:/data/inbox:ro
+    ports: ["127.0.0.1:19612:9600"]
+  mongo:
+    image: mongo:7.0
+    command: ["--wiredTigerCacheSizeGB","0.25"]
+    tmpfs: [/data/db, /data/configdb]
+  redis:
+    image: redis:7.4
+    tmpfs: [/data]
+  app:
+    build: ../app
+    environment:
+      MONGO_URI: mongodb://mongo:27017/e12_test
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      REDIS_URL: redis://redis:6379/0
+      KIBANA_PORT: "15612"
+    ports: ["127.0.0.1:15812:5000"]
+    volumes:
+      - inbox:/data/inbox
+      - ../docs/api:/app/docs/api:ro
+      - ../app/static:/app/static:ro
+      - ../app/templates:/app/templates:ro
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-8.19.23}
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      XPACK_SECURITY_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+      NODE_OPTIONS: "--max-old-space-size=768"
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    ports: ["127.0.0.1:15612:5601"]
+volumes:
+  inbox:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "mode=0755"}

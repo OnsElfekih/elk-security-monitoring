@@ -119,6 +119,46 @@ paths:
                     type: string
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/imports:
+    get:
+      tags: [Imports]
+      summary: Consulter les 100 derniers imports et leur état d’indexation
+      responses:
+        '200':
+          description: Reçus MongoDB comparés aux compteurs Elasticsearch.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  files:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ImportStatus'
+        '503':
+          description: Historique indisponible.
+  /api/imports/{import_id}:
+    get:
+      tags: [Imports]
+      summary: Contrôler le nombre de documents et les erreurs d’un import
+      parameters:
+        - name: import_id
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[a-f0-9]{32}$'}
+      responses:
+        '200':
+          description: État calculé lors de la lecture.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+        '400':
+          description: Identifiant invalide.
+        '404':
+          description: Import inconnu.
+        '503':
+          description: Statut indisponible.
   /api/imports/preview:
     post:
       tags: [Imports]
@@ -817,6 +857,29 @@ components:
                 type: string
                 format: binary
   schemas:
+    ImportStatus:
+      type: object
+      properties:
+        import_id: {type: string}
+        filename: {type: string}
+        extension: {type: string}
+        index: {type: string}
+        bytes: {type: integer}
+        expected: {type: integer}
+        indexed: {type: integer, nullable: true}
+        status:
+          type: string
+          enum: [processing, indexed, error, unknown]
+          description: Indexé si le total est exact et sans erreur détectée. Excédent ou balise d’erreur donne error, comptage indisponible donne unknown.
+        error_count:
+          type: integer
+          nullable: true
+          description: Documents indexés portant une balise d’erreur Logstash connue.
+        diagnostic:
+          type: string
+          nullable: true
+          description: Anomalie ou retard de plus de cinq minutes depuis la réception.
+        created_at: {type: string, format: date-time}
     Event:
       type: object
       properties:

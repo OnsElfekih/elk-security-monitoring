@@ -82,6 +82,7 @@ services:
       ELASTICSEARCH_URL: http://elasticsearch:9200
       MONGO_URI: mongodb://mongo:27017/elksecurity
       REDIS_URL: redis://redis:6379/0
+      KIBANA_PORT: "${KIBANA_PORT}"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).read()"]
       interval: 30s
