@@ -12,7 +12,7 @@ def page_search():
 
 @bp_search.get("/api/search/options")
 def search_options():
-    """Valeurs de facettes réelles : IP suggérées et classes d'attaque.
+    """Suggestions et valeurs présentes dans les sources sélectionnées.
 
     La réponse est limitée pour rester utilisable sur l'index réseau volumineux.
     """
@@ -30,6 +30,7 @@ def search_options():
         fields = es.field_caps(
             index=indices,
             fields=["source_ip", "source_ip.keyword", "attack_label", "attack_label.keyword",
+                    "level", "level.keyword", "service", "service.keyword",
                     "username", "username.keyword", "event_type", "event_type.keyword"],
         ).get("fields", {})
 
@@ -62,6 +63,8 @@ def search_options():
             track_total_hits=False,
             aggs={
                 "ips": {"terms": ip_terms},
+                "levels": {"terms": {"field": pick_field("level"), "size": 100}},
+                "services": {"terms": {"field": pick_field("service"), "size": 100}},
                 "attacks": {"terms": {
                     "field": pick_field("attack_label"),
                     "size": 100,
@@ -75,6 +78,8 @@ def search_options():
         return jsonify({
             "ips": [b["key"] for b in aggs.get("ips", {}).get("buckets", [])],
             "attacks": [b["key"] for b in aggs.get("attacks", {}).get("buckets", [])],
+            "levels": [b["key"] for b in aggs["levels"]["buckets"]],
+            "services": [b["key"] for b in aggs["services"]["buckets"]],
             "ip_prefix": prefix,
             "keywords": list(dict.fromkeys(
                 [b["key"] for b in aggs.get("usernames", {}).get("buckets", [])]

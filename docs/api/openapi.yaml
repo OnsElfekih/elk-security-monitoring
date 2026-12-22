@@ -289,6 +289,7 @@ paths:
                           type: object
                           additionalProperties:
                             type: string
+                        full_text: {type: string}
                         keyword:
                           type: string
                         total:
@@ -303,6 +304,33 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
 
 
+
+  /api/search/options:
+    get:
+      tags: [Events]
+      summary: Suggérer les valeurs indexées pour les filtres de recherche
+      parameters:
+        - {name: source, in: query, schema: {type: string, enum: [network, json, txt]}}
+        - {name: ip_prefix, in: query, schema: {type: string}}
+        - {name: q_prefix, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Niveaux et services présents dans la source, jusqu’à 100 valeurs par champ.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  services: {type: array, items: {type: string}}
+                  levels: {type: array, items: {type: string}}
+                  ips: {type: array, items: {type: string}}
+                  attacks: {type: array, items: {type: string}}
+                  keywords: {type: array, items: {type: string}}
+                  ip_prefix: {type: string}
+        '400':
+          description: Source inconnue.
+        '503':
+          description: Suggestions indisponibles.
 
   /api/events:
     get:
@@ -335,6 +363,10 @@ paths:
           schema:
             type: string
           description: Adresse IP source
+        - $ref: "#/components/parameters/Level"
+        - $ref: "#/components/parameters/Service"
+        - $ref: "#/components/parameters/Start"
+        - $ref: "#/components/parameters/End"
         - $ref: "#/components/parameters/FullText"
         - name: search_mode
           in: query
@@ -358,7 +390,7 @@ paths:
           schema:
             type: integer
             enum: [10, 20, 50]
-            default: 10
+            default: 50
         - name: sort_by
           in: query
           schema:
@@ -425,6 +457,10 @@ paths:
             type: string
           description: Adresse IP source.
 
+        - $ref: "#/components/parameters/Level"
+        - $ref: "#/components/parameters/Service"
+        - $ref: "#/components/parameters/Start"
+        - $ref: "#/components/parameters/End"
         - $ref: "#/components/parameters/FullText"
         - name: search_mode
           in: query
@@ -736,6 +772,26 @@ paths:
 
 components:
   parameters:
+    Level:
+      name: level
+      in: query
+      description: Niveau exact sans distinction de casse. __missing__ sélectionne les documents sans niveau.
+      schema: {type: string}
+    Service:
+      name: service
+      in: query
+      description: Service exact sans distinction de casse. __missing__ sélectionne les documents sans service.
+      schema: {type: string}
+    Start:
+      name: start
+      in: query
+      description: Début inclus sur @timestamp, ISO 8601 avec fuseau.
+      schema: {type: string, format: date-time}
+    End:
+      name: end
+      in: query
+      description: Fin exclue sur @timestamp, ISO 8601 avec fuseau, strictement après le début.
+      schema: {type: string, format: date-time}
     FullText:
       name: full_text
       in: query
@@ -792,6 +848,10 @@ components:
               type: string
             source_ip:
               type: string
+            level: {type: string}
+            service: {type: string}
+            start: {type: string}
+            end: {type: string}
         sorting:
           type: object
           properties:
@@ -812,7 +872,9 @@ components:
               type: integer
             size:
               type: integer
+            window_limit: {type: integer, example: 10000}
             total_pages:
+              description: Pages accessibles dans la fenêtre de pagination.
               type: integer
             has_next:
               type: boolean

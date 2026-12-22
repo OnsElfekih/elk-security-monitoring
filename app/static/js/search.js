@@ -11,7 +11,7 @@
   let optionTimer = null;
   let optionsSerial = 0;
   let currentIps = [];
-  let currentAttacks = [];
+
   let currentKeywords = [];
   let keywordOptionsSerial = 0;
   let keywordTimer = null;
@@ -27,6 +27,9 @@
 
   function scheduleSearch(delay=450) {
     clearTimeout(searchTimer);
+    requestSerial++;
+    get("search-prev").disabled = get("search-next").disabled = true;
+    get("search-export").disabled = true;
     currentPage = 1;
     searchTimer = setTimeout(runSearch, delay);
   }
@@ -78,6 +81,22 @@
     options[activeOption].scrollIntoView({block:"nearest"});
   }
 
+  function populateFilter(id, values, title, missing = false) {
+    const field = get(id);
+    const selected = field.value;
+    field.replaceChildren(new Option(title, ""));
+    if (missing) field.add(new Option("Non renseigné", "__missing__"));
+    for (const name of values) field.add(new Option(name, name));
+    restoreFilter(field, selected);
+  }
+
+  function restoreFilter(field, value) {
+    if (field.tagName === "SELECT" && value && ![...field.options].some(o => o.value === value)) {
+      field.add(new Option(value, value));
+    }
+    field.value = value;
+  }
+
   async function loadOptions(prefix = "") {
     const serial = ++optionsSerial;
     const query = new URLSearchParams();
@@ -87,14 +106,9 @@
       const result = await fetchJson(`/api/search/options?${query}`);
       if (serial !== optionsSerial) return;
       currentIps = result.ips || [];
-      currentAttacks = result.attacks || [];
-      const attack = get("search-attack");
-      const selected = attack.value;
-      attack.replaceChildren(new Option("Toutes les classes", ""));
-      for (const name of currentAttacks) attack.add(new Option(name, name));
-      // Preserve a previously selected filter even if the source just changed.
-      if (selected && !currentAttacks.includes(selected)) attack.add(new Option(selected,selected));
-      attack.value = selected;
+      populateFilter("search-attack", result.attacks || [], "Toutes les classes");
+      populateFilter("search-level", result.levels || [], "Tous les niveaux", true);
+      populateFilter("search-service", result.services || [], "Tous les services", true);
       if (!ipList.hidden) renderIpOptions();
     } catch (error) {
       if (serial !== optionsSerial) return;
@@ -211,6 +225,8 @@
       "source_ip",
       "attack_label",
       "status",
+      "level",
+      "service",
       "sort_by",
       "order"
     ]) {
@@ -220,7 +236,11 @@
       if (value) p.set(name, value);
     }
 
-    p.set("size", "10");
+    for (const name of ["start", "end"]) {
+      const value = form.elements.namedItem(name).value;
+      if (value) p.set(name, value + "Z");
+    }
+    p.set("size", get("search-size").value);
 
     return p;
   }
@@ -229,11 +249,14 @@
       full_text: h.full_text || "",
       q: h.keyword || "", source: h.source === "all" ? "" : (h.source || ""),
       source_ip: h.filters?.source_ip || "", attack_label: h.filters?.attack_label || "",
-      status: h.filters?.status || ""
+      status: h.filters?.status || "",
+      level: h.filters?.level || "", service: h.filters?.service || "",
+      start: (h.filters?.start || "").replace(/Z$/, ""),
+      end: (h.filters?.end || "").replace(/Z$/, "")
     };
     for (const [key,value] of Object.entries(mapping)) {
       const field = form.elements.namedItem(key);
-      if (field) field.value = value;
+      if (field) restoreFilter(field, value);
     }
     currentPage = 1;
     loadOptions(mapping.source_ip);
@@ -247,12 +270,12 @@
   }
   function showRows(list) {
     tbody.replaceChildren();
-    if (!list.length) {rowMessage("Aucun événement pour ces filtres.", 8, tbody);return;}
+    if (!list.length) {rowMessage("Aucun événement pour ces filtres.", 10, tbody);return;}
     for (const e of list) {
       const d = e.data || {};
       const tr = document.createElement("tr");
       const eventType = field(d,["event_type","event_category","scenario","attack_label","message"]);
-      const cols = [displayDate(d["@timestamp"]),sourceLabel(e.index),field(d,["source_ip"]),field(d,["username","user.name","account","user_name"]),eventType,field(d,["status","outcome","attack_label"]),field(d,["source_file"] )];
+      const cols = [displayDate(d["@timestamp"]),sourceLabel(e.index),field(d,["source_ip"]),field(d,["username","user.name","account","user_name"]),eventType,field(d,["level"]),field(d,["service"]),field(d,["status","outcome","attack_label"]),field(d,["source_file"] )];
       for (const value of cols) tr.append(cell(value));
       const actions = document.createElement("td");
       const b = document.createElement("button");
@@ -282,7 +305,10 @@
     const p = new URLSearchParams(currentFilters);
     p.set("page", String(currentPage));
 
-    rowMessage("Recherche en cours...", 8, tbody);
+    get("search-detail").hidden = true;
+    get("search-prev").disabled = get("search-next").disabled = true;
+    get("search-export").disabled = true;
+    rowMessage("Recherche en cours...", 10, tbody);
     message("Recherche Elasticsearch en cours...");
     try {
       const response = await fetchJson(`/api/events?${p.toString()}`);
@@ -292,7 +318,13 @@
       const pagination = response.pagination || {};
       get("search-count").textContent = `${Number(response.total || 0).toLocaleString("fr-FR")} résultat(s)`;
       get("search-summary").textContent = `Affichage de ${items.length} événement(s) · tri par ${get("search-sort").value} ${get("search-order").value}`;
-      get("search-page-label").textContent = `Page ${pagination.page || currentPage} sur ${pagination.total_pages || 0} · ${get("search-size").value} par page`;
+      get("search-page-label").textContent = response.total
+        ? `Page ${pagination.page} sur ${pagination.total_pages} · ${pagination.size} par page`
+        : "Aucun résultat";
+      if (response.total > pagination.window_limit) {
+        get("search-summary").textContent += " · Seuls les 10 000 premiers résultats sont paginés. L’export couvre tous les résultats.";
+      }
+      get("search-export").disabled = false;
       get("search-prev").disabled = !pagination.has_previous;
       get("search-next").disabled = !pagination.has_next;
       message("Recherche terminée.");
@@ -300,8 +332,10 @@
     } catch (error) {
       if (serial !== requestSerial) return;
       items = [];
-      rowMessage(error.message, 8, tbody);
+      rowMessage(error.message, 10, tbody);
       get("search-count").textContent = "Résultats indisponibles";
+      get("search-summary").textContent = "";
+      get("search-page-label").textContent = "";
       get("search-prev").disabled = true;
       get("search-next").disabled = true;
       message(error.message, true);
@@ -343,7 +377,7 @@
         });
         selectTd.append(check);
         tr.append(selectTd);
-        const filters = Object.entries(h.filters || {}).filter(([,v]) => v).map(([k,v]) => `${k}=${v}`).join(", ");
+        const filters = Object.entries(h.filters || {}).filter(([,v]) => v).map(([k,v]) => `${k}=${v === "__missing__" ? "non renseigné" : v}`).join(", ");
         for (const v of [displayDate(h.searched_at),h.source,[h.keyword, h.full_text ? `Plein texte : ${h.full_text}` : ""].filter(Boolean).join(" | ") || "—",filters || "—",h.total]) tr.append(cell(v));
         const action = document.createElement("td");
         const button = document.createElement("button");
@@ -473,16 +507,18 @@
   });
   form.addEventListener("submit", event => event.preventDefault());
   for (const control of form.querySelectorAll("input, select")) {
-    if (control === ipField || control === qField) continue;
+    if (control === ipField || control === qField || control.id === "search-full-text") continue;
     const eventType = control.tagName === "SELECT" ? "change" : "input";
     control.addEventListener(eventType, () => {
       if (control.id === "search-source") {
         // Do not retain class from a previous source if it is unavailable.
         get("search-attack").value = "";
+        get("search-level").value = "";
+        get("search-service").value = "";
         loadOptions(ipField.value.trim());
         loadKeywordOptions();
       }
-      scheduleSearch(control.id === "search-q" ? 500 : 120);
+      scheduleSearch(250);
     });
   }
 
@@ -541,7 +577,7 @@
   get("search-reset").addEventListener("click",()=>{form.reset();closeIpOptions();closeKeywordOptions();currentPage=1;loadOptions();loadKeywordOptions();scheduleSearch(0);});
   get("search-prev").addEventListener("click",()=>{if(currentPage>1){currentPage--;runSearch();}});
   get("search-next").addEventListener("click",()=>{currentPage++;runSearch();});
-  get("search-export").addEventListener("click",()=>{const params=readForm();params.delete("size");window.location.assign(`/api/events/export?${params.toString()}`);});
+  get("search-export").addEventListener("click",()=>{const params=new URLSearchParams(currentFilters);params.delete("size");window.location.assign(`/api/events/export?${params.toString()}`);});
   get("search-close-detail").addEventListener("click",()=>{get("search-detail").hidden=true;});
   get("search-refresh-history").addEventListener("click",refreshHistory);
   loadOptions();

@@ -309,6 +309,7 @@ def save_search_history(
     keyword,
     total,
     duration_ms,
+    extra_filters,
     full_text=""
 ):
     document = {
@@ -317,7 +318,8 @@ def save_search_history(
         "filters": {
             "attack_label": attack_label,
             "status": status,
-            "source_ip": source_ip
+            "source_ip": source_ip,
+            **extra_filters
         },
         "keyword": keyword,
         "full_text": full_text,
@@ -381,12 +383,43 @@ def full_text_clauses(text):
             yield {"bool": {"should": alternatives, "minimum_should_match": 1}}
 
 
+def event_filters(args):
+    """Filtres communs à la consultation, à l'historique et à l'export."""
+    values = {key: args.get(key, "").strip() for key in ("level", "service", "start", "end")}
+    bounds = {}
+    for key, op in (("start", "gte"), ("end", "lt")):
+        if not values[key]:
+            continue
+        try:
+            instant = datetime.fromisoformat(values[key])
+            if instant.tzinfo is None:
+                raise ValueError
+            bounds[op] = instant.astimezone(timezone.utc)
+        except (ValueError, OverflowError):
+            raise ValueError(f"{key} doit être une date ISO 8601 avec fuseau horaire") from None
+        values[key] = bounds[op].isoformat().replace("+00:00", "Z")
+    if len(bounds) == 2 and bounds["gte"] >= bounds["lt"]:
+        raise ValueError("Le début doit précéder la fin de la période.")
+
+    clauses = []
+    if bounds:
+        clauses.append({"range": {"@timestamp": {op: dt.isoformat() for op, dt in bounds.items()}}})
+    for field in ("level", "service"):
+        value = values[field]
+        if value == "__missing__":
+            clauses.append({"bool": {"must_not": {"exists": {"field": field}}}})
+        elif value:
+            clauses.append({"term": {f"{field}.keyword": {"value": value, "case_insensitive": True}}})
+    return values, clauses
+
+
 def build_combined_search_query(
     attack_label="",
     status="",
     source_ip="",
     keyword="",
     search_mode="auto",
+    extra_clauses=None,
     full_text=""
 ):
     # Recherche automatique pour l'interface.
@@ -406,12 +439,13 @@ def build_combined_search_query(
     if automatic:
         must_queries.extend(full_text_clauses(keyword))
 
-    if len(must_queries) == 1:
+    if len(must_queries) == 1 and not extra_clauses:
         return existing_query
 
     return {
         "bool": {
-            "must": must_queries
+            "must": must_queries,
+            "filter": extra_clauses or []
         }
     }
 
@@ -580,7 +614,7 @@ def get_events():
 
         try:
             page = int(request.args.get("page", "1"))
-            size = int(request.args.get("size", "10"))
+            size = int(request.args.get("size", "50"))
 
         except ValueError:
             return jsonify({
@@ -667,7 +701,13 @@ def get_events():
         # Construction de la requete Elasticsearch
         # ----------------------------------------------------
 
+        try:
+            extra_filters, extra_clauses = event_filters(request.args)
+        except ValueError as error:
+            return jsonify(status="error", message=str(error)), 400
+
         query = build_combined_search_query(
+            extra_clauses=extra_clauses,
             full_text=request.args.get("full_text", "").strip(),
             attack_label=attack_label,
             status=status,
@@ -758,15 +798,17 @@ def get_events():
             keyword=keyword,
             full_text=request.args.get("full_text", "").strip(),
             total=total,
+            extra_filters=extra_filters,
             duration_ms=duration_ms
         )
 
-        total_pages = math.ceil(total / size)
+        total_pages = math.ceil(min(total, MAX_RESULT_WINDOW) / size)
 
         pagination = {
             "page": page,
             "size": size,
             "total_pages": total_pages,
+            "window_limit": MAX_RESULT_WINDOW,
             "has_next": page < total_pages,
             "has_previous": page > 1
         }
@@ -782,7 +824,8 @@ def get_events():
             "filters": {
                 "attack_label": attack_label,
                 "status": status,
-                "source_ip": source_ip
+                "source_ip": source_ip,
+                **extra_filters
             },
             "sorting": {
                 "sort_by": sort_by,
@@ -849,7 +892,13 @@ def export_events():
         [INDICES[source]] if source else list(INDICES.values())
     )
 
+    try:
+        extra_filters, extra_clauses = event_filters(request.args)
+    except ValueError as error:
+        return jsonify(status="error", message=str(error)), 400
+
     query = build_combined_search_query(
+        extra_clauses=extra_clauses,
         full_text=request.args.get("full_text", "").strip(),
         attack_label=attack_label,
         status=status,
@@ -892,6 +941,8 @@ def export_events():
         "event_category",
         "source_dataset",
         "attack_label",
+        "level",
+        "service",
         "status",
         "username",
         "source_ip",
@@ -1092,7 +1143,7 @@ def get_search_history():
         for document in cursor:
             history.append({
                 "id": str(document["_id"]),
-                "searched_at": document["searched_at"].isoformat(),
+                "searched_at": document["searched_at"].replace(tzinfo=timezone.utc).isoformat(),
                 "source": document.get("source", ""),
                 "filters": document.get("filters", {}),
                 "keyword": document.get("keyword", ""),

@@ -10,7 +10,7 @@
            name="search_mode" value="exact">
 
     <input type="hidden" id="search-size"
-           name="size" value="10">
+           name="size" value="50">
 <div class="search-fields">
     <label class="search-full-text-label" for="search-full-text">
       Recherche plein texte
@@ -57,6 +57,14 @@
     <label>Résultat
       <select id="search-status" name="status"><option value="">Tous</option><option value="success">Succès</option><option value="failure">Échec</option></select>
     </label>
+    <label>Niveau
+      <select id="search-level" name="level"><option value="">Tous les niveaux</option><option value="__missing__">Non renseigné</option></select>
+    </label>
+    <label>Service
+      <select id="search-service" name="service"><option value="">Tous les services</option><option value="__missing__">Non renseigné</option></select>
+    </label>
+    <label>Début inclus (UTC)<input type="datetime-local" name="start" id="search-start" step="any"></label>
+    <label>Fin exclue (UTC)<input type="datetime-local" name="end" id="search-end" step="any"></label>
     <label>Trier par <select id="search-sort" name="sort_by"><option value="timestamp">Date</option><option value="id">Identifiant</option></select></label>
     <label>Ordre <select id="search-order" name="order"><option value="desc">Décroissant</option><option value="asc">Croissant</option></select></label>
 
@@ -74,8 +82,8 @@
 <section class="panel search-results" aria-label="Résultats">
   <div class="search-table-scroll">
     <table class="search-table"><thead><tr>
-      <th>Date UTC</th><th>Source</th><th>IP source</th><th>Utilisateur</th><th>Événement</th><th>Résultat</th><th>Fichier importé</th><th>Détail</th>
-    </tr></thead><tbody id="search-body"><tr><td colspan="8">Chargement...</td></tr></tbody></table>
+      <th>Date UTC</th><th>Source</th><th>IP source</th><th>Utilisateur</th><th>Événement</th><th>Niveau</th><th>Service</th><th>Résultat</th><th>Fichier importé</th><th>Détail</th>
+    </tr></thead><tbody id="search-body"><tr><td colspan="10">Chargement...</td></tr></tbody></table>
   </div>
   <div class="search-pagination"><span id="search-page-label">Page 1</span><div><button id="search-prev" type="button" class="search-secondary" disabled>Précédent</button><button id="search-next" type="button" class="search-secondary" disabled>Suivant</button></div></div>
 </section>
