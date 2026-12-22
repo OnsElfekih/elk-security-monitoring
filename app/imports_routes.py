@@ -1,4 +1,4 @@
-"""KAN-71: batch import and indexing status. Existing /api/upload remains unchanged."""
+"""KAN-71: single-file import and indexing status. Existing /api/upload remains unchanged."""
 from __future__ import annotations
 
 import csv
@@ -221,8 +221,8 @@ def imports_page():
 @bp_imports.post("/api/imports/preview")
 def preview():
     uploads = request.files.getlist("files")
-    if not uploads:
-        return jsonify(error="Aucun fichier fourni"), 400
+    if len(uploads) != 1 or len(list(request.files.items(multi=True))) != 1:
+        return jsonify(error="Sélectionnez un seul fichier."), 400
     try:
         with TemporaryDirectory(prefix="kan71_preview_") as directory:
             result = inspect_uploads(uploads, directory)
@@ -235,15 +235,18 @@ def preview():
 @bp_imports.post("/api/imports/confirm")
 def confirm():
     uploads = request.files.getlist("files")
-    if not uploads:
-        return jsonify(error="Aucun fichier fourni"), 400
+    if len(uploads) != 1 or len(list(request.files.items(multi=True))) != 1:
+        return jsonify(error="Sélectionnez un seul fichier."), 400
     client = None
     try:
         STAGING.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=STAGING, prefix="batch_") as directory:
-            entries = inspect_uploads(uploads, directory, enrich=True)
+            try:
+                entries = inspect_uploads(uploads, directory, enrich=True)
+            except ValueError as error:
+                return jsonify(error=str(error)), 400
             if not all(item["accepted"] for item in entries):
-                return jsonify(error="Lot refusé: corriger les fichiers invalides",
+                return jsonify(error="Fichier refusé. Corrigez les lignes invalides.",
                                files=[public_result(x) for x in entries]), 422
             client, collection = mongo_collection()
             client.admin.command("ping")
@@ -268,8 +271,8 @@ def confirm():
                 raise
         invalidate_dashboard_cache()
         return jsonify(status="received", files=[public_result(x) for x in entries],
-                       message="Fichiers reçus. Indexation Logstash en cours."), 202
-    except (OSError, ValueError, Exception) as error:
+                       message="Fichier reçu. Indexation Logstash en cours."), 202
+    except Exception as error:
         current_app.logger.exception("Échec de la confirmation d'import")
         return jsonify(error=f"Import impossible: {str(error)[:180]}"), 503
     finally:

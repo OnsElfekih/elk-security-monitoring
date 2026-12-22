@@ -12,6 +12,7 @@ servers:
     description: Serveur Flask
 
 tags:
+  - name: Imports
   - name: Dashboard
     description: Indicateurs de supervision
   - name: Health
@@ -118,6 +119,55 @@ paths:
                     type: string
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/imports/preview:
+    post:
+      tags: [Imports]
+      summary: Valider et prévisualiser un fichier sans le publier
+      requestBody:
+        $ref: '#/components/requestBodies/ImportFile'
+      responses:
+        '200':
+          description: Résultat de validation, y compris pour une structure rejetée.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, files]
+                properties:
+                  accepted:
+                    type: boolean
+                  files:
+                    type: array
+                    minItems: 1
+                    maxItems: 1
+                    items:
+                      type: object
+                      properties:
+                        filename: {type: string}
+                        valid: {type: integer}
+                        rejected: {type: integer}
+                        errors: {type: array, items: {type: string}}
+                        sample:
+                          type: array
+                          maxItems: 5
+                          items: {type: object}
+        '400':
+          description: Fichier absent, multiple, vide ou format non pris en charge.
+  /api/imports/confirm:
+    post:
+      tags: [Imports]
+      summary: Revalider et publier un seul fichier pour Logstash
+      requestBody:
+        $ref: '#/components/requestBodies/ImportFile'
+      responses:
+        '202':
+          description: Fichier reçu, indexation en cours.
+        '400':
+          description: Fichier absent, multiple, vide ou format non pris en charge.
+        '422':
+          description: Structure invalide, aucune publication.
+        '503':
+          description: Import indisponible.
   /api/upload:
     post:
       tags:
@@ -284,13 +334,13 @@ paths:
           schema:
             type: string
           description: Adresse IP source
+        - $ref: "#/components/parameters/FullText"
         - name: search_mode
           in: query
-          description: Mode de recherche textuelle
+          description: Mode de q. Sans ce paramètre, q utilise la recherche automatique.
           schema:
             type: string
             enum: [exact, partial, fuzzy]
-            default: exact
         - name: q
           in: query
           schema:
@@ -374,13 +424,13 @@ paths:
             type: string
           description: Adresse IP source.
 
+        - $ref: "#/components/parameters/FullText"
         - name: search_mode
           in: query
-          description: Mode de recherche textuelle
+          description: Mode de q. Sans ce paramètre, q utilise la recherche automatique.
           schema:
             type: string
             enum: [exact, partial, fuzzy]
-            default: exact
         - name: q
           in: query
           schema:
@@ -684,6 +734,31 @@ paths:
           description: MongoDB indisponible
 
 components:
+  parameters:
+    FullText:
+      name: full_text
+      in: query
+      description: |
+        Tous les mots sont requis, y compris dans des champs différents.
+        Les guillemets doubles imposent une phrase dans un même champ.
+        Une IPv4 complète filtre exactement l'IP source. Hors guillemets, les préfixes
+        et les fautes sur les mots alphabétiques de quatre lettres ou plus sont acceptés.
+      schema:
+        type: string
+      example: 'ssh "Failed password"'
+  requestBodies:
+    ImportFile:
+      required: true
+      description: Un seul fichier CSV, JSON, JSONL ou TXT. Aucun plafond applicatif de taille.
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [files]
+            properties:
+              files:
+                type: string
+                format: binary
   schemas:
     Event:
       type: object

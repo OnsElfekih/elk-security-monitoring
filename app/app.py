@@ -137,6 +137,9 @@ def upload_file():
     if "file" not in request.files:
         return jsonify({"error": "Aucun fichier fourni"}), 400
 
+    if len(list(request.files.items(multi=True))) != 1:
+        return jsonify(error="Sélectionnez un seul fichier."), 400
+
     file = request.files["file"]
 
     if not file.filename:
@@ -354,6 +357,30 @@ ALLOWED_SIZES = [10, 20, 50]
 MAX_RESULT_WINDOW = 10000
 
 
+FULL_TEXT_FIELDS = SEARCH_FIELDS + [
+    "event.original.search_words", "service", "status", "scenario",
+    "event_category", "action", "hostname", "source_file", "event_id"
+]
+
+
+def full_text_clauses(text):
+    """Chaque mot peut être dans un champ différent, une phrase reste dans le même champ."""
+    for phrase, word in re.findall(r'"([^"]*)"|([^"\s]+)', text):
+        if phrase.strip():
+            yield {"multi_match": {
+                "query": phrase.strip(), "fields": FULL_TEXT_FIELDS, "type": "phrase"
+            }}
+        elif re.fullmatch(r"(?:\d{1,3}\.){3}\d{1,3}", word):
+            yield {"term": {"source_ip.keyword": word}}
+        elif word:
+            match = {"query": word, "fields": FULL_TEXT_FIELDS, "operator": "and"}
+            alternatives = [{"multi_match": {**match, "type": "bool_prefix"}}]
+            # Éviter les corrections approximatives sur les nombres et identifiants.
+            if word.isalpha() and len(word) >= 4:
+                alternatives.append({"multi_match": {**match, "fuzziness": "AUTO"}})
+            yield {"bool": {"should": alternatives, "minimum_should_match": 1}}
+
+
 def build_combined_search_query(
     attack_label="",
     status="",
@@ -375,56 +402,9 @@ def build_combined_search_query(
 
     must_queries = [existing_query]
 
-    # Les deux zones de texte utilisent le même moteur.
-    texts = [full_text]
-
+    must_queries.extend(full_text_clauses(full_text))
     if automatic:
-        texts.append(keyword)
-
-    for text in texts:
-
-        text = text.strip()
-
-        if not text:
-            continue
-
-        text_query = {
-            "bool": {
-                "should": [
-                    {
-                        "multi_match": {
-                            "query": text,
-                            "fields": SEARCH_FIELDS + ["event.original.search_words"],
-                            "type": "phrase",
-                            "lenient": True
-                        }
-                    },
-                    {
-                        "multi_match": {
-                            "query": text,
-                            "fields": SEARCH_FIELDS + ["event.original.search_words"],
-                            "type": "bool_prefix",
-                            "operator": "and",
-                            "lenient": True
-                        }
-                    },
-                    {
-                        "multi_match": {
-                            "query": text,
-                            "fields": SEARCH_FIELDS + ["event.original.search_words"],
-                            "type": "best_fields",
-                            "fuzziness": "AUTO",
-                            "fuzzy_transpositions": True,
-                            "operator": "and",
-                            "lenient": True
-                        }
-                    }
-                ],
-                "minimum_should_match": 1
-            }
-        }
-
-        must_queries.append(text_query)
+        must_queries.extend(full_text_clauses(keyword))
 
     if len(must_queries) == 1:
         return existing_query
