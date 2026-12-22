@@ -31,6 +31,25 @@ function drawIps(items) {
     row.append(ip,track,number);root.append(row);
   }
 }
+async function loadOverview() {
+  const fields = ['total_logs', 'logs_today', 'errors', 'imported_files'];
+  const message = get('overview_message');
+  try {
+    const response = await fetch('/api/dashboard/overview');
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    for (const field of fields) get(field).textContent = fmt.format(data[field]);
+    get('day_label').textContent = data.date_utc + ' · UTC · ' + data.time_field;
+    message.textContent = '';
+    message.hidden = true;
+  } catch {
+    for (const field of fields) get(field).textContent = '—';
+    get('day_label').textContent = 'Jour en UTC';
+    message.className = 'message error';
+    message.textContent = 'Indicateurs globaux indisponibles. Nouvel essai dans 30 secondes.';
+    message.hidden = false;
+  }
+}
 async function loadSummary() {
   const message=get('message');message.className='message';message.textContent='Chargement des indicateurs…';
   const params=new URLSearchParams();
@@ -53,6 +72,7 @@ if (source !== 'all') {
 // Actualiser les indicateurs toutes les 30 secondes.
 setInterval(() => {
     if (!document.hidden) {
+        loadOverview();
         loadSummary();
     }
 }, 30000);
@@ -66,4 +86,5 @@ get('clear').addEventListener('click', () => {
     get('source').value = 'all';
     loadSummary();
 });
+loadOverview();
 loadSummary();

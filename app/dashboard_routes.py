@@ -1,6 +1,6 @@
-"""KAN-70: interface de surveillance des authentifications, sans modifier l'API existante."""
+"""Indicateurs globaux et surveillance des authentifications."""
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import hashlib
 from functools import wraps
@@ -13,6 +13,7 @@ from flask import Blueprint, jsonify, render_template, request
 bp_dashboard = Blueprint('dashboard', __name__)
 client = Elasticsearch(os.getenv('ELASTICSEARCH_URL', 'http://elasticsearch:9200'))
 AUTH_INDEX = 'security-auth-json,security-auth-txt'
+LOG_INDICES = ['security-network', 'security-auth-json', 'security-auth-txt', 'security-events']
 
 
 def _date_param(name):
@@ -33,6 +34,45 @@ def _date_param(name):
 def page_dashboard():
     return render_template('dashboard.html')
 
+
+@bp_dashboard.get('/api/dashboard/overview')
+def api_dashboard_overview():
+    """Les filtres du tableau d'authentification ne changent pas ces compteurs."""
+    start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    # L'index historique a un sous-champ keyword, le nouveau template un keyword direct.
+    error_level = {'value': 'ERROR', 'case_insensitive': True}
+    errors = {'bool': {'should': [
+        {'term': {'level.keyword': error_level}},
+        {'bool': {
+            'must_not': {'exists': {'field': 'level.keyword'}},
+            'filter': {'term': {'level': error_level}},
+        }},
+    ], 'minimum_should_match': 1}}
+    try:
+        result = client.search(
+            index=LOG_INDICES, size=0, track_total_hits=True,
+            allow_partial_search_results=False,
+            aggs={
+                'today': {'filter': {'range': {'@timestamp': {
+                    'gte': start.isoformat(), 'lt': end.isoformat(),
+                }}}},
+                'errors': {'filter': errors},
+            },
+        )
+        if result['timed_out'] or result['_shards']['failed']:
+            raise RuntimeError('Résultats Elasticsearch incomplets')
+        files = current_app.extensions['mongo_db']['file_imports'].count_documents({})
+        return jsonify(
+            total_logs=result['hits']['total']['value'],
+            logs_today=result['aggregations']['today']['doc_count'],
+            errors=result['aggregations']['errors']['doc_count'],
+            imported_files=files,
+            indices=LOG_INDICES, date_utc=start.date().isoformat(), time_field='@timestamp',
+        )
+    except Exception:
+        current_app.logger.exception('Indicateurs globaux indisponibles')
+        return jsonify(error='Indicateurs globaux indisponibles'), 503
 
 
 def _kan56_test_cache(view):

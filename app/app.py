@@ -294,6 +294,7 @@ mongo_client = MongoClient(
 )
 
 mongo_db = mongo_client.get_default_database()
+app.extensions["mongo_db"] = mongo_db
 search_history_collection = mongo_db["search_history"]
 
 

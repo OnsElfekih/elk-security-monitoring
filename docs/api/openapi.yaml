@@ -12,6 +12,8 @@ servers:
     description: Serveur Flask
 
 tags:
+  - name: Dashboard
+    description: Indicateurs de supervision
   - name: Health
     description: Vérification des services
   - name: Events
@@ -23,6 +25,59 @@ tags:
     description: Supervision de la detection automatique
 
 paths:
+  /api/dashboard/overview:
+    get:
+      tags: [Dashboard]
+      summary: Consulter les quatre indicateurs globaux
+      description: |
+        Les filtres d'authentification ne s'appliquent pas à cette route.
+        Les logs couvrent security-network, security-auth-json, security-auth-txt et security-events.
+        Le jour UTC commence à minuit inclus et se termine au minuit suivant exclu.
+      responses:
+        '200':
+          description: Comptages Elasticsearch et MongoDB
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total_logs, logs_today, errors, imported_files, indices, date_utc, time_field]
+                properties:
+                  total_logs:
+                    type: integer
+                    minimum: 0
+                    description: Documents des quatre index, toutes périodes.
+                  logs_today:
+                    type: integer
+                    minimum: 0
+                    description: Documents dont @timestamp appartient au jour UTC indiqué.
+                  errors:
+                    type: integer
+                    minimum: 0
+                    description: Niveau level égal à ERROR sans distinction de casse, toutes périodes. Un échec d'authentification seul ne suffit pas.
+                  imported_files:
+                    type: integer
+                    minimum: 0
+                    description: Documents présents dans file_imports, y compris les fichiers en cours d'indexation.
+                  indices:
+                    type: array
+                    items:
+                      type: string
+                  date_utc:
+                    type: string
+                    format: date
+                  time_field:
+                    type: string
+                    enum: ['@timestamp']
+        '503':
+          description: Source indisponible ou réponse Elasticsearch incomplète.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
   /health:
     get:
       tags: [Health]

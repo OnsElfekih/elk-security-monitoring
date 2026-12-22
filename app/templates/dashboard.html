@@ -2,11 +2,19 @@
 {% block title %}Dashboard sécurité · Security Logs{% endblock %}
 {% block heading %}Dashboard sécurité{% endblock %}
 {% block content %}
-  <p class="subline">Période commune aux indicateurs et aux graphiques d'authentification</p>
+  <p class="subline">Vue globale · Réseau, authentifications JSON et TXT, événements</p>
+  <section class="metrics" aria-label="Indicateurs globaux">
+    <article class="panel metric"><h2>Total des logs</h2><strong id="total_logs">—</strong><p>Toutes périodes</p></article>
+    <article class="panel metric"><h2>Logs du jour</h2><strong id="logs_today">—</strong><p id="day_label">Jour en UTC</p></article>
+    <article class="panel metric"><h2>Erreurs</h2><strong id="errors">—</strong><p>Niveau ERROR · toutes périodes</p></article>
+    <article class="panel metric"><h2>Fichiers importés</h2><strong id="imported_files">—</strong><p>Historique des imports MongoDB</p></article>
+  </section>
+  <p class="message" id="overview_message" role="status">Chargement des indicateurs globaux…</p>
+  <p class="subline">Authentifications · Les filtres s’appliquent uniquement aux données ci-dessous.</p>
   <form class="filters" id="filters">
     <label>Début (UTC)<input type="datetime-local" name="start" id="start"></label>
     <label>Fin (UTC)<input type="datetime-local" name="end" id="end"></label>
-    <label for="source">Source des logs
+    <label for="source">Source des authentifications
     <select id="source" name="source">
         <option value="all">Toutes les sources</option>
         <option value="json">Logs JSON</option>
@@ -16,7 +24,7 @@
     <button type="button" class="secondary" id="clear">Toutes les périodes</button>
   </form>
   <p class="message" id="message" role="status" aria-live="polite">Chargement des données…</p>
-  <section class="metrics" aria-label="Indicateurs">
+  <section class="metrics" aria-label="Indicateurs d’authentification">
     <article class="panel metric"><h2>Tentatives</h2><strong id="total">—</strong><p>Authentifications</p></article>
     <article class="panel metric"><h2>Taux d’échec</h2><strong id="rate">—</strong><p id="rate_detail">Authentifications échouées / total</p></article>
     <article class="panel metric"><h2>Accès refusés</h2><strong>Non disponible</strong><p>Pas de catégorie distincte validée</p></article>

@@ -19,10 +19,10 @@ Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiair
 | C · Logstash | Au moins deux pipelines distincts | [pipelines.yml](../config/logstash/pipelines.yml) définit réseau, auth JSON et auth TXT avec un worker chacun ; sincedb conservés | API Logstash : trois IDs après redémarrage (voir [EPIC 8](preuves/EPIC8_validation.md)) ; test de panne isolée reporté | Présent, isolation à approfondir | E12.4, E14.1 |
 | C · Kibana | Trois visualisations minimum | [export](../kibana/exports/KAN-55_security_monitoring.ndjson) | Observé API : neuf objets Lens ; rendu non revérifié | Présent à revérifier | E12.5 |
 | C · Kibana | Dashboard exportable | [export NDJSON](../kibana/exports/KAN-55_security_monitoring.ndjson) | Observé API : un dashboard ; réimport non testé actuellement | Présent à revérifier | E12.5 |
-| C · Dashboard | Total des logs | [dashboard](../app/templates/dashboard.html) affiche total des authentifications, pas tous les logs | Observé API : 6 599 auth contre 509 706 documents projet | Partiel | E12.1 |
-| C · Dashboard | Logs du jour | [dashboard](../app/templates/dashboard.html) sans carte dédiée | Analyse code | Absent | E12.1 |
-| C · Dashboard | Erreurs | [dashboard](../app/templates/dashboard.html) affiche taux d'échec auth, pas KPI erreurs global | Analyse code | Partiel | E12.1 |
-| C · Dashboard | Fichiers importés | [dashboard](../app/templates/dashboard.html) sans carte dédiée ; Mongo contient six imports | Analyse code et observation Mongo | Absent | E12.1 |
+| C · Dashboard | Total des logs | [API globale](../app/dashboard_routes.py) et [cartes](../app/templates/dashboard.html), quatre index | [E12.1](preuves/E12.1_dashboard.md) · ES, API et Chrome concordants, 509 706 | Validé | E14.1 |
+| C · Dashboard | Logs du jour | Jour UTC de `@timestamp`, bornes de minuit à minuit exclu | [E12.1](preuves/E12.1_dashboard.md) · 0 le 22 décembre 2026, passage d'année simulé | Validé | E14.1 |
+| C · Dashboard | Erreurs | Niveau `ERROR` sans distinction de casse, toutes périodes | [E12.1](preuves/E12.1_dashboard.md) · 0 dans les sources, API et Chrome, seul niveau observé WARN | Validé | E14.1 |
+| C · Dashboard | Fichiers importés | Historique MongoDB `file_imports` | [E12.1](preuves/E12.1_dashboard.md) · 6 dans MongoDB, API et Chrome | Validé | E14.1 |
 | C · Recherche | Recherche textuelle | [API](../app/app.py), [interface](../app/templates/search.html) : exact/partial/fuzzy | Historique [EPIC3](preuves/EPIC3_recherche_avancee_validation.md) ; non rejoué | Présent à revérifier | E12.3, E14.1 |
 | C · Recherche | Filtres niveau, service, période | [interface](../app/templates/search.html) : source/IP/attaque/statut ; filtres imposés incomplets | Analyse code | Partiel | E12.3 |
 | C · Recherche | Historique MongoDB | `search_history` dans [API](../app/app.py) | Observé : 229 entrées ; GET recherche non invoqué car écrit | Présent à revérifier | E12.3, E14.1 |
@@ -31,7 +31,7 @@ Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiair
 | C · UI | Interface responsive | [CSS recherche](../app/static/css/search.css), autres CSS | Media queries présentes ; rendu mobile non contrôlé actuellement | Présent à revérifier | E12.5 |
 | C · Déploiement | Docker Compose et healthchecks | [compose](../compose.yaml) : sept services et sept healthchecks | Observé après application : sept `healthy`, données conservées | Présent, validé dans EPIC 8 | E14.1 |
 | C · Déploiement | Variables d'environnement | [compose](../compose.yaml), [exemple](../.env.example) : ports, heaps, intervalle worker ; secrets absents dans le labo local | `docker compose config --quiet` PASS ; authentification et gestion des secrets reportées à E13.1 | Partiel | E13.1, E14.1 |
-| S · Sécurité | Échecs de connexion par IP | [API KPI](../app/dashboard_routes.py), [dashboard](../app/templates/dashboard.html) | Observé : 1 770 échecs, classement IP | Présent à revérifier | E12.1, E14.1 |
+| S · Sécurité | Échecs de connexion par IP | [API KPI](../app/dashboard_routes.py), [dashboard](../app/templates/dashboard.html) | [E12.1](preuves/E12.1_dashboard.md) · 1 770 échecs, cinq IP affichées | Présent, classement à revérifier | E14.1 |
 | S · Sécurité | Géolocalisation suspecte | Aucun enrichissement `geoip` dans [pipelines](../config/logstash) | Analyse code | Absent | E13.3 |
 | S · Sécurité | Taux de réussite des authentifications | [API KPI](../app/dashboard_routes.py) fournit réussites/total, mais UI affiche taux d'échec | Observé : 4 829 réussites / 6 599 | Partiel | E13.3 |
 | S · Sécurité | Alertes par sévérité | [alertes](../app/alertes_routes.py) sans niveau de sévérité persisté | Analyse code et échantillon Mongo | Absent | E10.1 |
