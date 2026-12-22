@@ -28,6 +28,45 @@ class SingleFileTest(unittest.TestCase):
         result = self.http.post("/api/imports/preview", data={"files": (io.BytesIO(line), "a.json")})
         self.assertTrue(result.json["accepted"])
         self.assertEqual(len(result.json["files"]), 1)
+        self.assertEqual(len(result.json["files"][0]["sample"]), 1)
+
+    def test_no_size_cap_at_ten_mib(self):
+        content = b'{"event_id":"A","source_dataset":"simulated_auth_json"}' + b' ' * (10 * 1024**2)
+        result = self.http.post("/api/imports/preview", data={"files": (io.BytesIO(content), "big.json")})
+        self.assertEqual(result.status_code, 200)
+        self.assertTrue(result.json["accepted"])
+        self.assertEqual(result.json["files"][0]["bytes"], len(content))
+
+    @patch("imports_routes.mongo_collection")
+    def test_invalid_after_ten_valid_rows(self, mongo):
+        content = b'{"event_id":"A","source_dataset":"simulated_auth_json"}\n' * 10 + b'{}'
+        with TemporaryDirectory() as tmp, patch("imports_routes.STAGING", Path(tmp)):
+            for action, code in [("preview", 200), ("confirm", 422)]:
+                result = self.http.post("/api/imports/" + action,
+                                        data={"files": (io.BytesIO(content), "a.jsonl")})
+                self.assertEqual(result.status_code, code)
+                report = result.json["files"][0]
+                self.assertFalse(report["accepted"])
+                self.assertEqual((len(report["sample"]), report["valid"], report["rejected"]), (10, 10, 1))
+            mongo.assert_not_called()
+            self.assertFalse(list(Path(tmp).iterdir()))
+
+    @patch("imports_routes.invalidate_dashboard_cache")
+    @patch("imports_routes.mongo_collection")
+    def test_confirmation_with_isolated_inbox(self, mongo, invalidate):
+        from unittest.mock import MagicMock
+        collection = MagicMock()
+        mongo.return_value = MagicMock(), collection
+        content = b'{"event_id":"A","source_dataset":"simulated_auth_json"}\n' * 12
+        with TemporaryDirectory() as tmp, patch("imports_routes.ROOT", Path(tmp)), \
+                patch("imports_routes.STAGING", Path(tmp) / "stage"):
+            result = self.http.post("/api/imports/confirm", data={"files": (io.BytesIO(content), "a.jsonl")})
+            self.assertEqual(result.status_code, 202)
+            files = list(Path(tmp).glob("json/upload_*.jsonl"))
+            self.assertEqual(len(files), 1)
+            self.assertEqual(len(files[0].read_text().splitlines()), 12)
+            self.assertEqual(collection.insert_many.call_args.args[0][0]["expected"], 12)
+            invalidate.assert_called_once()
 
     @patch("imports_routes.mongo_collection")
     def test_invalid_never_published(self, mongo):

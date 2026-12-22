@@ -9,11 +9,15 @@
     <p class="subline">Un seul fichier TXT, CSV, JSON ou JSONL par import.</p>
     <div class="imports-drop" role="button" tabindex="0" aria-label="Choisir un fichier de logs">
       <svg viewBox="0 0 70 64" width="62" height="56" aria-hidden="true"><path d="M23 51H14a12 12 0 0 1-1-24 22 22 0 0 1 43 2 11 11 0 0 1-2 22H47M35 56V25m-12 12 12-12 12 12" fill="none" stroke="#2457a7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <strong>Sélectionner un fichier</strong>
-      <span>Prévisualisez le contenu avant de confirmer</span>
+      <strong>Déposez un fichier ici</strong>
+      <span>ou cliquez pour le sélectionner</span>
     </div>
     <input type="file" id="imports-input" accept=".txt,.csv,.json,.jsonl" hidden>
     <div id="imports-selected" class="imports-selected" aria-live="polite">Aucun fichier sélectionné.</div>
+    <div id="imports-transfer" hidden>
+      <label for="imports-progress"><span id="imports-phase"></span><span id="imports-percent"></span></label>
+      <progress id="imports-progress" max="100" value="0"></progress>
+    </div>
   </article>
   <article class="panel imports-validation">
     <h2>Prévisualisation et validation</h2>
@@ -24,7 +28,7 @@
       <div class="imports-stat imports-stat-valid"><strong id="stat-valid">0</strong><span>Logs valides</span></div>
       <div class="imports-stat imports-stat-rejected"><strong id="stat-rejected">0</strong><span>Logs rejetés</span></div>
     </div>
-    <p class="imports-preview-note">Prévisualisation limitée à un échantillon de lignes.</p>
+    <p class="imports-preview-note">Aperçu des 10 premières lignes valides. La validation couvre tout le fichier.</p>
     <div class="imports-actions">
       <button type="button" id="imports-reset" class="imports-secondary">Annuler</button>
       <button type="button" id="imports-validate" disabled>Prévisualiser et valider</button>

@@ -91,7 +91,7 @@ def inspect_file(path: Path, ext: str, output_path=None, import_id=None, filenam
             errors.append(reason)
 
     def sample(data):
-        if len(examples) < 5:
+        if len(examples) < 10:
             examples.append({k: str(v)[:140] for k, v in list(data.items())[:7]})
 
     try:

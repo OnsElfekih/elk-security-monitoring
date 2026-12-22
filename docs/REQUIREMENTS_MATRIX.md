@@ -1,17 +1,17 @@
 # ELK Security Monitoring — matrice de conformité
 
-Établie le 22 décembre 2026 d'après le cahier des charges transmis, le dépôt local et l'audit en lecture seule. `Observé` signifie réponse réelle de service/API ; `historique` signifie rapport de test antérieur non rejoué ; `code` ne suffit pas à déclarer la conformité. États : **validé partiellement** (parcours testé mais critères incomplets), **présent à revérifier**, **partiel**, **absent**. Mettre à jour cette matrice avec les preuves et tests de chaque tâche ; ne pas transformer un constat historique en test actuel.
+Établie le 22 décembre 2026 d'après le cahier des charges transmis, le dépôt local et l'audit en lecture seule. `Observé` signifie réponse réelle de service/API ; `historique` signifie rapport de test antérieur non rejoué ; `code` ne suffit pas à déclarer la conformité. États : **validé** (critères vérifiés), **validé partiellement** (parcours testé mais critères incomplets), **présent à revérifier**, **partiel**, **absent**. Mettre à jour cette matrice avec les preuves et tests de chaque tâche ; ne pas transformer un constat historique en test actuel.
 
 Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiaire, `G/H` = modules avancés retenus, `X` = ajout choisi, `ML` = ML Python existant / distinction ML Elastic.
 
 | Module | Exigence | Implémentation existante / fichiers concernés | Preuve de fonctionnement et tests | Conformité | Tâches restantes |
 |---|---|---|---|---|---|
 | C · Imports | CSV, JSON, TXT (JSONL en plus) | [routes d'import](../app/imports_routes.py), [pipelines](../config/logstash) | Observé : six imports indexés ; historique [KAN-62](preuves/KAN-62_validation_finale.md) | Validé partiellement | E12.4, E14.1 |
-| C · Imports | Drag-and-drop | [interface](../app/templates/imports.html), [JS](../app/static/js/imports.js) : sélection, aucun gestionnaire `drop` | Non testé en navigateur ; code absent | Absent | E12.2 |
+| C · Imports | Drag-and-drop | [Zone de dépôt](../app/templates/imports.html) et [JS](../app/static/js/imports.js), un seul fichier | [E12.2](preuves/E12.2_import.md) · Chrome, dépôt, clic, Entrée, Espace et rejet multiple | Validé | E14.1 |
 | C · Imports | Taille configurable — **exception utilisateur : aucune limite applicative** | [ancien upload](../app/app.py) : plafond de 10 Mio retiré ; [nouvel import](../app/imports_routes.py) sans plafond global | Tests >10 Mio : ancien endpoint 400 (structure invalide), prévisualisation 200/`accepted=false`, aucun 413 ; contraintes mémoire/disque à mesurer | Dérogation demandée, non conforme à l'exigence professeur d'origine | E14.2 |
-| C · Imports | Barre de progression | [JS imports](../app/static/js/imports.js) : messages d'état, pas de progression mesurée | Analyse code | Absent | E12.2 |
-| C · Imports | Validation de structure | [validation](../app/imports_routes.py) CSV/JSON/TXT, lot rejeté si ligne invalide | Historique [KAN-47](preuves/KAN-47_validation.md) ; non rejoué | Présent à revérifier | E12.2, E14.1 |
-| C · Imports | Aperçu de dix lignes | [échantillon](../app/imports_routes.py) plafonné à cinq | Analyse code | Partiel | E12.2 |
+| C · Imports | Barre de progression | [Progression XHR](../app/static/js/imports.js) des deux transferts | [E12.2](preuves/E12.2_import.md) · Chrome, événement simulé 25 % et événements réels de transfert | Validé | E14.1 |
+| C · Imports | Validation de structure | [Validation](../app/imports_routes.py) de tout le fichier | [E12.2](preuves/E12.2_import.md) · 11e ligne invalide, confirmation 422 sans publication | Validé | E14.1 |
+| C · Imports | Aperçu de dix lignes | [Échantillon](../app/imports_routes.py) de dix lignes valides maximum | [E12.2](preuves/E12.2_import.md) · Quatre formats vérifiés, dix lignes dans Chrome pour TXT | Validé | E14.1 |
 | C · Imports | Ingestion automatique Logstash | [CSV](../config/logstash/network.conf), [JSON](../config/logstash/auth-json.conf), [TXT](../config/logstash/auth-txt.conf) | Observé : six imports et documents associés indexés | Validé partiellement | E12.4 |
 | C · Imports | Suivi du résultat d'ingestion | [statut](../app/imports_routes.py) calcule `indexed` via `import_id.keyword` ; erreurs détaillées limitées | Observé : six états `indexed` | Partiel | E12.4 |
 | C · Imports | Métadonnées MongoDB | `file_imports` dans [routes](../app/imports_routes.py) | Observé : six documents, index `_id_` seul | Validé partiellement | E9.1 |
@@ -23,7 +23,7 @@ Abréviations : `C` = module obligatoire, `S` = scénario C, `I` = intermédiair
 | C · Dashboard | Logs du jour | Jour UTC de `@timestamp`, bornes de minuit à minuit exclu | [E12.1](preuves/E12.1_dashboard.md) · 0 le 22 décembre 2026, passage d'année simulé | Validé | E14.1 |
 | C · Dashboard | Erreurs | Niveau `ERROR` sans distinction de casse, toutes périodes | [E12.1](preuves/E12.1_dashboard.md) · 0 dans les sources, API et Chrome, seul niveau observé WARN | Validé | E14.1 |
 | C · Dashboard | Fichiers importés | Historique MongoDB `file_imports` | [E12.1](preuves/E12.1_dashboard.md) · 6 dans MongoDB, API et Chrome | Validé | E14.1 |
-| C · Recherche | Recherche textuelle | [API](../app/app.py), [interface](../app/templates/search.html) : exact/partial/fuzzy | Historique [EPIC3](preuves/EPIC3_recherche_avancee_validation.md) ; non rejoué | Présent à revérifier | E12.3, E14.1 |
+| C · Recherche | Recherche textuelle | [API](../app/app.py) et [interface](../app/templates/search.html), termes interchamps, préfixes, fautes, phrases et IPv4 | [Tests du 22 décembre](preuves/import_recherche.md) sur les trois sources et export TXT | Validé partiellement | E12.3, E14.1 |
 | C · Recherche | Filtres niveau, service, période | [interface](../app/templates/search.html) : source/IP/attaque/statut ; filtres imposés incomplets | Analyse code | Partiel | E12.3 |
 | C · Recherche | Historique MongoDB | `search_history` dans [API](../app/app.py) | Observé : 229 entrées ; GET recherche non invoqué car écrit | Présent à revérifier | E12.3, E14.1 |
 | C · Recherche | Pagination de 50 | [API](../app/app.py) accepte 10/20/50, défaut 10 ; limite `max_result_window` 10 000 | Analyse code | Partiel | E12.3 |

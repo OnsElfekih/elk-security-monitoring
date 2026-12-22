@@ -19,6 +19,19 @@ Flask, MongoDB, Redis et un Detection Worker Python.
 - Gestion des alertes et suivi de leur traitement.
 - Détection automatique toutes les 120 secondes.
 
+## Importer un fichier
+
+Sur `/imports`, déposez un fichier ou activez la zone avec Entrée ou Espace.
+Lancez la prévisualisation pour vérifier tout le fichier et consulter les dix
+premières lignes valides. Une ligne invalide empêche la confirmation.
+La prévisualisation et la confirmation envoient chacune le fichier au serveur.
+La barre mesure le transfert en cours. Après confirmation, consultez le nombre
+de logs indexés dans l’historique et actualisez les statuts pour suivre Logstash.
+
+Aucun plafond applicatif de taille n’est imposé. Les ressources mémoire, le
+stockage temporaire, l’espace disque et les éventuels délais du proxy restent
+des contraintes pratiques.
+
 ## Préparer
 
 Docker Engine et Compose doivent fonctionner sur Ubuntu.

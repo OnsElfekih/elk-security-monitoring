@@ -149,7 +149,8 @@ paths:
                         errors: {type: array, items: {type: string}}
                         sample:
                           type: array
-                          maxItems: 5
+                          description: Les dix premiers enregistrements valides au maximum.
+                          maxItems: 10
                           items: {type: object}
         '400':
           description: Fichier absent, multiple, vide ou format non pris en charge.
