@@ -33,6 +33,8 @@ from search_routes import bp_search
 app.register_blueprint(bp_search)
 from alertes_routes import bp_alertes
 app.register_blueprint(bp_alertes)
+from auth import init_app
+init_app(app)
 
 # No application-level file size limit: the user explicitly requested this.
 # Large uploads still depend on available memory, disk and upstream limits.

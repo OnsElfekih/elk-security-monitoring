@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Connexion · Security Logs{% endblock %}
+{% block heading %}Connexion{% endblock %}
+{% block content %}
+  <div class="login-wrap">
+    <div class="login-card panel">
+      <h2 class="login-title">Connexion</h2>
+      <form method="post" action="{{ url_for('auth.login_post') }}" novalidate class="login-form">
+        {% if error %}
+          <p class="message error" role="alert">{{ error }}</p>
+        {% endif %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token or '' }}">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+        <label>Identifiant<br><input type="text" name="username" required autocomplete="username"></label>
+        <label>Mot de passe<br>
+          <div class="password-input">
+            <input type="password" name="password" required autocomplete="current-password">
+            <button type="button" id="toggle-password" aria-label="Afficher ou masquer le mot de passe">&#128065;</button>
+          </div>
+        </label>
+        <button type="submit">Se connecter</button>
+      </form>
+      <p class="login-note">
+        Laboratoire local : identifiant et mot de passe definis via ADMIN_USERNAME / ADMIN_PASSWORD.
+      </p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('toggle-password');
+      var input = document.querySelector('input[name="password"]');
+      if (!btn || !input) return;
+      btn.addEventListener('click', function () {
+        if (input.type === 'password') {
+          input.type = 'text';
+          btn.textContent = '&#128168;';
+          btn.setAttribute('aria-label', 'Masquer le mot de passe');
+        } else {
+          input.type = 'password';
+          btn.textContent = '&#128065;';
+          btn.setAttribute('aria-label', 'Afficher le mot de passe');
+        }
+      });
+    })();
+  </script>
+{% endblock %}

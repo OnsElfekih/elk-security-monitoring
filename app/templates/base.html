@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token or '' }}">
   <title>{% block title %}Security Logs{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <div class="layout">
+    {% if request.path != '/login' %}
     <aside class="sidebar" aria-label="Navigation principale">
       <div class="identity">SECURITY LOGS<small>Projet ELK</small></div>
 <nav class="nav">
@@ -40,11 +42,22 @@
 </nav>
       <p class="sidebar-note">Indicateurs issus des logs</p>
     </aside>
+    {% endif %}
     <div class="workspace">
-      <header class="topbar"><h1>{% block heading %}{% endblock %}</h1><span>Analyste sécurité</span></header>
+      <header class="topbar">
+        <h1>{% block heading %}{% endblock %}</h1>
+        <span>Analyste sécurité</span>
+        {% if current_username %}
+          <span style="margin-left:auto;">Connecté en tant que <strong>{{ current_username }}</strong> ({{ current_user_role }})</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;margin-left:12px;">
+            <button type="submit">Déconnexion</button>
+          </form>
+        {% endif %}
+      </header>
       <main class="main">{% block content %}{% endblock %}</main>
     </div>
   </div>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
