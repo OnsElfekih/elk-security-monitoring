@@ -1,6 +1,9 @@
 "use strict";
 /* Add safe deletion UI without replacing the KAN-71 imports.js renderer. */
 (() => {
+  const userRole = document.querySelector('meta[name="user-role"]')?.content || '';
+  if (userRole !== 'admin') return; // Suppression des imports reservee a l'administrateur.
+
   const tableBody = document.getElementById("imports-history-body");
   const container = document.querySelector(".imports-history");
   if (!tableBody || !container) return;

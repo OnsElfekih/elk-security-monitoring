@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}Administration · Security Logs{% endblock %}
+{% block heading %}Administration des utilisateurs{% endblock %}
+{% block content %}
+  {% if error %}
+    <p class="message error" role="alert">{{ error }}</p>
+  {% endif %}
+  <div class="admin-wrap">
+    <div class="admin-panel panel">
+      <h2 class="admin-title">Utilisateurs</h2>
+      <p class="subline">Roles : <strong>admin</strong> (tous droits) · <strong>analyst</strong> (consultation et export uniquement).</p>
+
+      <form id="create-user-form" class="admin-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token or '' }}">
+        <label>Identifiant<br><input type="text" name="username" required autocomplete="off"></label>
+        <label>Mot de passe<br>
+          <div class="password-input">
+            <input type="password" name="password" required autocomplete="new-password">
+            <button type="button" id="toggle-password-admin" aria-label="Afficher ou masquer le mot de passe">👁️</button>
+          </div>
+        </label>
+        <label>Role<br>
+          <select name="role">
+            <option value="analyst">Analyste</option>
+            <option value="admin">Administrateur</option>
+          </select>
+        </label>
+        <button type="submit">Creer l'utilisateur</button>
+      </form>
+      <p id="create-message" class="message" role="status"></p>
+
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Identifiant</th>
+            <th>Role</th>
+            <th>Cree le</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr data-user-id="{{ user.id }}">
+            <td>{{ user.username }}</td>
+            <td>{{ user.role }}</td>
+            <td>{{ user.created_at }}</td>
+            <td>
+              {% if user.username != current_username %}
+              <button class="btn-delete" data-user-id="{{ user.id }}" data-user-name="{{ user.username }}">Supprimer</button>
+              {% else %}
+              <span style="color:#53667f;font-size:12px;">(vous)</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4">Aucun utilisateur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var form = document.getElementById('create-user-form');
+      var msg = document.getElementById('create-message');
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        msg.textContent = '';
+        msg.className = 'message';
+        var data = {
+          username: form.username.value.trim(),
+          password: form.password.value,
+          role: form.role.value
+        };
+        fetch('/admin/users', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content || ''
+          },
+          body: JSON.stringify(data)
+        }).then(function (r) { return r.json(); }).then(function (json) {
+          if (json.error) {
+            msg.textContent = json.error;
+            msg.className = 'message error';
+          } else {
+            msg.textContent = 'Utilisateur ' + json.username + ' cree (' + json.role + ').';
+            msg.className = 'message';
+            form.reset();
+            setTimeout(function () { location.reload(); }, 600);
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-delete').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-user-id');
+          var name = btn.getAttribute('data-user-name');
+          if (!confirm('Supprimer l utilisateur "' + name + '" ?')) return;
+          fetch('/admin/users/' + id, {
+            method: 'DELETE',
+            headers: {
+              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content || ''
+            }
+          }).then(function (r) { return r.json(); }).then(function (json) {
+            if (json.error) {
+              alert(json.error);
+            } else {
+              location.reload();
+            }
+          });
+        });
+      });
+
+      // Eye icon pour le champ mot de passe du formulaire de creation.
+      (function () {
+        var btn = document.getElementById('toggle-password-admin');
+        var input = document.querySelector('input[name="password"]');
+        if (!btn || !input) return;
+        btn.addEventListener('click', function () {
+          if (input.type === 'password') {
+            input.type = 'text';
+            btn.textContent = '🙈';
+            btn.setAttribute('aria-label', 'Masquer le mot de passe');
+          } else {
+            input.type = 'password';
+            btn.textContent = '👁️';
+            btn.setAttribute('aria-label', 'Afficher le mot de passe');
+          }
+        });
+      })();
+    })();
+  </script>
+{% endblock %}

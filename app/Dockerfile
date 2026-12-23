@@ -21,3 +21,4 @@ COPY alertes_routes.py .
 
 COPY imports_delete_routes.py .
 COPY auth.py .
+COPY admin.py .

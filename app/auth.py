@@ -226,6 +226,23 @@ def init_app(app):
         # S'assurer qu'un jeton CSRF existe pour les pages protegees.
         session.setdefault("_csrf_token", secrets.token_hex(32))
 
+        # Verification du role pour les voies administratives et de suppression d'imports.
+        admin_prefixes = ("/admin/",)
+        if path.startswith(admin_prefixes):
+            if session.get("role") != "admin":
+                return redirect(url_for("auth.login", next=path))
+        # Suppression d'imports : reservee a l'administrateur.
+        if path == "/api/imports/delete" and request.method == "POST":
+            if session.get("role") != "admin":
+                return jsonify({"error": "Accès réservé à l'administrateur"}), 403
+        if path.startswith("/api/imports/") and request.method == "DELETE":
+            if session.get("role") != "admin":
+                return jsonify({"error": "Accès réservé à l'administrateur"}), 403
+        # Configuration des regles / alertes : reservee a l'administrateur.
+        if path.startswith("/api/alerts/") and request.method == "POST":
+            if session.get("role") != "admin":
+                return jsonify({"error": "Accès réservé à l'administrateur"}), 403
+
         # Protection CSRF sur les methodes modifiantes.
         if request.method in ("POST", "PUT", "DELETE", "PATCH"):
             error = _check_csrf_token()
@@ -257,6 +274,40 @@ def require_auth(view):
         return view(*args, **kwargs)
 
     return wrapped
+
+
+def role_required(role):
+    """Decorateur : exiger un role donne pour une vue HTML."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if "user_id" not in session:
+                return redirect(url_for("auth.login", next=request.path))
+            if session.get("role") != role:
+                return redirect(url_for("auth.login", next=request.path))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
+def require_role(role):
+    """Decorateur : exiger un role donne pour une route API (403 JSON)."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if "user_id" not in session:
+                return jsonify({"error": "Authentification requise"}), 401
+            if session.get("role") != role:
+                return jsonify({"error": "Accès réservé à l'administrateur"}), 403
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
 
 
 def get_current_user():

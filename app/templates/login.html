@@ -15,7 +15,7 @@
         <label>Mot de passe<br>
           <div class="password-input">
             <input type="password" name="password" required autocomplete="current-password">
-            <button type="button" id="toggle-password" aria-label="Afficher ou masquer le mot de passe">&#128065;</button>
+            <button type="button" id="toggle-password" aria-label="Afficher ou masquer le mot de passe">👁️</button>
           </div>
         </label>
         <button type="submit">Se connecter</button>
@@ -33,11 +33,11 @@
       btn.addEventListener('click', function () {
         if (input.type === 'password') {
           input.type = 'text';
-          btn.textContent = '&#128168;';
+          btn.textContent = '🙈';
           btn.setAttribute('aria-label', 'Masquer le mot de passe');
         } else {
           input.type = 'password';
-          btn.textContent = '&#128065;';
+          btn.textContent = '👁️';
           btn.setAttribute('aria-label', 'Afficher le mot de passe');
         }
       });

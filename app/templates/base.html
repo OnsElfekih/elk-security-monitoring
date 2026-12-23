@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token or '' }}">
+  <meta name="user-role" content="{{ current_user_role or '' }}">
   <title>{% block title %}Security Logs{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -38,6 +39,13 @@
        class="{% if request.path == '/kibana' %}active{% endif %}">
         Module Kibana
     </a>
+
+    {% if current_user_role == "admin" %}
+    <a href="{{ url_for('admin.admin_page') }}"
+       class="{% if request.path.startswith('/admin') %}active{% endif %}">
+        Administration
+    </a>
+    {% endif %}
 
 </nav>
       <p class="sidebar-note">Indicateurs issus des logs</p>

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify, request, current_app
 from dashboard_routes import invalidate_dashboard_cache
+from auth import require_role
 
 from imports_routes import ROOT, EXTENSIONS, mongo_collection, es_client
 
@@ -150,6 +151,7 @@ def _execute(ids, mode):
 
 
 @bp_imports_delete.post("/api/imports/delete")
+@require_role("admin")
 def delete_multiple():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -158,5 +160,6 @@ def delete_multiple():
 
 
 @bp_imports_delete.delete("/api/imports/<import_id>")
+@require_role("admin")
 def delete_single(import_id):
     return _execute([import_id], request.args.get("mode", "history"))
